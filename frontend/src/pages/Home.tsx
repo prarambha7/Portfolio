@@ -297,7 +297,7 @@ export default function Home() {
 
               {/* CV download */}
               <a
-                href="/Prarambha_CV.pdf"
+                href="/prarambha.pdf"
                 download
                 className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full border border-border bg-white/60 font-mono text-xs tracking-widest uppercase text-muted hover:border-ink hover:text-ink hover:bg-white hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
               >

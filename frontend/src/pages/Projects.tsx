@@ -221,7 +221,8 @@ const PROJECTS: Project[] = [
     ],
     tag: 'Full Stack',
     year: '2025',
-    github: 'https://github.com/prarambha7',
+    live: 'https://test.soulkhumbu.com/',
+    client: true,
   },
   {
     id: 5,
