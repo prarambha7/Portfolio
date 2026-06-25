@@ -140,7 +140,7 @@ export default function Navbar() {
 
           {/* Hire me */}
           <a
-            href="mailto:prarambhakhadka@gmail.com"
+            href="/contact"
             onClick={() => setOpen(false)}
             className="flex items-center justify-center gap-2 w-full py-4 bg-ink text-cream font-mono text-sm tracking-widest uppercase rounded-2xl hover:bg-accent transition-all duration-200"
           >
