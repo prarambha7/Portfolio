@@ -76,14 +76,14 @@ export default function Navbar() {
         </ul>
 
         {/* ── Hire Me ── */}
-        <a
-          href="/contact"
+        <NavLink
+          to="/contact"
           className="hidden md:inline-flex items-center gap-2 px-5 py-2 bg-ink text-cream font-mono text-xs tracking-widest uppercase rounded-full hover:bg-accent transition-all duration-200 hover:scale-[1.03] hover:shadow-md group"
         >
           <Mail className="w-3 h-3" />
           Hire me
           <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 -ml-1 transition-opacity" />
-        </a>
+        </NavLink>
 
         {/* ── Mobile Toggle ── */}
         <button
@@ -139,14 +139,14 @@ export default function Navbar() {
           <div className="h-px bg-border mb-6" />
 
           {/* Hire me */}
-          <a
-            href="/contact"
+          <NavLink
+            to="/contact"
             onClick={() => setOpen(false)}
             className="flex items-center justify-center gap-2 w-full py-4 bg-ink text-cream font-mono text-sm tracking-widest uppercase rounded-2xl hover:bg-accent transition-all duration-200"
           >
             <Mail className="w-4 h-4" />
             Hire me
-          </a>
+          </NavLink>
 
           {/* Footer note */}
           <p className="text-center font-mono text-[10px] text-muted tracking-widest uppercase mt-5">
