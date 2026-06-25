@@ -46,7 +46,7 @@ const CONTACT_INFO = [
 
 const SOCIAL_LINKS = [
   { label: 'GitHub', url: 'https://github.com/prarambha7', icon: GitBranch },
-  { label: 'LinkedIn', url: 'https://linkedin.com/prarambha-khadka', icon: ExternalLink },
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/prarambha-khadka-0b41a3372/', icon: ExternalLink },
   { label: 'Instagram', url: 'https://instagram.com/prarambha_7', icon: MessageCircle },
 ];
 

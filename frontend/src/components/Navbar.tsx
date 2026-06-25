@@ -77,7 +77,7 @@ export default function Navbar() {
 
         {/* ── Hire Me ── */}
         <a
-          href="mailto:prarambhakhadka@gmail.com"
+          href="/contact"
           className="hidden md:inline-flex items-center gap-2 px-5 py-2 bg-ink text-cream font-mono text-xs tracking-widest uppercase rounded-full hover:bg-accent transition-all duration-200 hover:scale-[1.03] hover:shadow-md group"
         >
           <Mail className="w-3 h-3" />
