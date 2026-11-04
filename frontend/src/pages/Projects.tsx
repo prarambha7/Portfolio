@@ -158,25 +158,8 @@ interface Project {
 const PROJECTS: Project[] = [
   // ── Live Client Work ──
 
-  {
+{
     id: 1,
-    title: 'Babal Amsterdam',
-    description:
-      'A modern restaurant website for a Nepali dining destination in Amsterdam. Designed for international visitors with a focus on user experience, featuring dynamic menu management, blog publishing, and an ambiance gallery.',
-    tech: ['React', 'TypeScript', 'Node.js', 'Express', 'MongoDB'],
-    features: [
-      'Admin panel for managing menu and blogs',
-      'Reservation system with enable/disable control',
-      'Responsive design optimized for all devices',
-      'Location and contact integration',
-    ],
-    tag: 'Full Stack',
-    year: '2025',
-    live: 'https://www.babalamsterdam.nl/',
-    client: true,
-  },
-  {
-    id: 2,
     title: 'Tenplast',
     description:
       'A corporate website for Ten Group’s pipes and tanks division, featuring a powerful admin system to manage products, blogs, and customer interactions efficiently.',
@@ -192,7 +175,23 @@ const PROJECTS: Project[] = [
     live: 'https://tenixgroup.com/',
     client: true,
   },
-  {
+{
+    id: 2,
+    title: 'Solukhumbu',
+    description:
+      'A full-stack e-commerce platform for clothing with product management, inventory tracking, and integrated payment solutions.',
+    tech: ['React', 'Node.js', 'Express', 'MongoDB'],
+    features: [
+      'Product creation and management system',
+      'Inventory tracking',
+      'Card payment integration',
+    ],
+    tag: 'Full Stack',
+    year: '2025',
+    live: 'https://test.soulkhumbu.com/',
+    client: true,
+  },
+{
     id: 3,
     title: 'Shisha Shop Nepal',
     description:
@@ -208,24 +207,78 @@ const PROJECTS: Project[] = [
     live: 'https://shishashopnepal.com/',
     client: true,
   },
-  {
+{
     id: 4,
-    title: 'Solukhumbu',
+    title: 'Babal Amsterdam',
     description:
-      'A full-stack e-commerce platform for clothing with product management, inventory tracking, and integrated payment solutions.',
-    tech: ['React', 'Node.js', 'Express', 'MongoDB'],
+      'A modern restaurant website for a Nepali dining destination in Amsterdam. Designed for international visitors with a focus on user experience, featuring dynamic menu management, blog publishing, and an ambiance gallery.',
+    tech: ['React', 'TypeScript', 'Node.js', 'Express', 'MongoDB'],
     features: [
-      'Product creation and management system',
-      'Inventory tracking',
-      'Card payment integration',
+      'Admin panel for managing menu and blogs',
+      'Reservation system with enable/disable control',
+      'Responsive design optimized for all devices',
+      'Location and contact integration',
     ],
     tag: 'Full Stack',
     year: '2025',
-    live: 'https://test.soulkhumbu.com/',
+    live: 'https://www.babalamsterdam.nl/',
     client: true,
   },
-  {
+{
     id: 5,
+    title: 'AVSAA Collection',
+    description:
+      'An e-commerce platform for a fashion collection brand, digitizing product discovery, inventory tracking, and billing/order management for a seamless shopping and operations experience.',
+    tech: ['React', 'Node.js', 'Express', 'MongoDB'],
+    features: [
+      'Online product discovery and shopping experience',
+      'Real-time inventory tracking',
+      'Streamlined billing and order management',
+      'End-to-end digital workflow for operations',
+    ],
+    tag: 'Full Stack',
+    year: '2025',
+    live: 'https://www.avsaacollection.com/',
+    client: true,
+  },
+
+  // ── Personal Projects ──
+{
+    id: 6,
+    title: 'Brew & Co. Cafe',
+    description:
+      'A modern, fully responsive cafe website built with the MERN stack, featuring a beautiful user-facing site with animations and a complete admin panel for managing menu items, cakes, categories, daily records, and customer inquiries.',
+    tech: ['React', 'Node.js', 'Express', 'MongoDB', 'Tailwind'],
+    features: [
+      'Menu, cake, and category management with Cloudinary uploads',
+      'Daily income/expense tracking and net balance',
+      'Customer inquiry workflow with status updates',
+      'QR code linking directly to the menu section',
+    ],
+    tag: 'Full Stack',
+    year: '2026',
+    live: 'https://cafe-nine-theta.vercel.app/',
+    github: 'https://github.com/prarambha7',
+  },
+{
+    id: 7,
+    title: 'Venus Dental',
+    description:
+      'A full-stack dental clinic website with an admin panel for managing appointments, finances, and pricing plans, featuring JWT authentication and a MongoDB-backed data store with an in-memory fallback.',
+    tech: ['React', 'TypeScript', 'Node.js', 'Express', 'MongoDB'],
+    features: [
+      'Appointment, finance, and pricing plan management',
+      'Secure JWT-based admin authentication',
+      'Rate limiting, Helmet security headers, and input sanitization',
+      'In-memory data store fallback when MongoDB is unavailable',
+    ],
+    tag: 'Full Stack',
+    year: '2026',
+    live: 'https://venus-five-sage.vercel.app/',
+    github: 'https://github.com/prarambha7',
+  },
+{
+    id: 8,
     title: 'BizStyle Nepal',
     description:
       'A modern online magazine focused on business and lifestyle in Nepal, built with a clean editorial design and optimized reading experience.',
@@ -240,10 +293,8 @@ const PROJECTS: Project[] = [
     live: 'https://www.bizstylenepal.com/',
     client: true,
   },
-
-  // ── Personal Projects ──
-  {
-    id: 6,
+{
+    id: 9,
     title: 'Portfolio Website',
     description:
       'A personal portfolio website showcasing projects and skills with a clean, modern design and smooth user interactions.',
@@ -258,8 +309,8 @@ const PROJECTS: Project[] = [
     github: 'https://github.com/prarambha7',
     live: '#',
   },
-  {
-    id: 7,
+{
+    id: 10,
     title: 'Balajee Manufacturing Pvt. Ltd.',
     description:
       'A static corporate website for home appliances and kitchenware, focused on product presentation and catalogue accessibility.',
@@ -271,9 +322,10 @@ const PROJECTS: Project[] = [
     tag: 'Frontend',
     year: '2024',
     live: 'https://balaji-two.vercel.app/',
+    client: true,
   },
-  {
-    id: 8,
+{
+    id: 11,
     title: 'AgroTech',
     description:
       'A B2B platform connecting farmers and buyers with features like product management, authentication, and location-based services.',
@@ -288,8 +340,8 @@ const PROJECTS: Project[] = [
     year: '2023',
     github: 'https://github.com/prarambha7',
   },
-  {
-    id: 9,
+{
+    id: 12,
     title: 'Mann Lake',
     description:
       'A simple social media UI project built for learning frontend fundamentals, including authentication screens and feed layout.',
@@ -302,8 +354,8 @@ const PROJECTS: Project[] = [
     year: '2024',
     github: 'https://github.com/prarambha7',
   },
-  {
-    id: 10,
+{
+    id: 13,
     title: 'Summit Nepal',
     description:
       'A tourism and travel website with a modern UI, showcasing destinations, galleries, and contact features.',
@@ -317,9 +369,7 @@ const PROJECTS: Project[] = [
     year: '2024',
     github: 'https://github.com/prarambha7',
   },
-
 ]
-
 const TAGS = ['All', 'Client Work', 'Full Stack', 'Frontend']
 
 const TAG_COLORS: Record<string, string> = {
