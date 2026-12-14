@@ -1,53 +1,44 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
+import { motion, useMotionValue, useSpring } from 'framer-motion'
 
+/** Trailing ring for mouse users. The native cursor stays visible. */
 export default function Cursor() {
-  const dotRef = useRef<HTMLDivElement>(null)
-  const ringRef = useRef<HTMLDivElement>(null)
+  const [enabled] = useState(
+    () => window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches,
+  )
+  const [hovering, setHovering] = useState(false)
+  const x = useMotionValue(-100)
+  const y = useMotionValue(-100)
+  const sx = useSpring(x, { stiffness: 300, damping: 28, mass: 0.6 })
+  const sy = useSpring(y, { stiffness: 300, damping: 28, mass: 0.6 })
 
   useEffect(() => {
-    let mouseX = 0, mouseY = 0
-    let ringX = 0, ringY = 0
-    let animId: number
-
-    const move = (e: MouseEvent) => {
-      mouseX = e.clientX
-      mouseY = e.clientY
-      if (dotRef.current) {
-        dotRef.current.style.left = mouseX + 'px'
-        dotRef.current.style.top = mouseY + 'px'
-      }
+    if (!enabled) return
+    const move = (e: PointerEvent) => {
+      x.set(e.clientX)
+      y.set(e.clientY)
     }
-
-    const animate = () => {
-      ringX += (mouseX - ringX) * 0.12
-      ringY += (mouseY - ringY) * 0.12
-      if (ringRef.current) {
-        ringRef.current.style.left = ringX + 'px'
-        ringRef.current.style.top = ringY + 'px'
-      }
-      animId = requestAnimationFrame(animate)
+    // Delegated, so elements added by later routes are covered too
+    const over = (e: PointerEvent) => {
+      setHovering(!!(e.target as Element).closest('a, button, input, textarea'))
     }
-
-    const addHover = () => ringRef.current?.classList.add('hovering')
-    const removeHover = () => ringRef.current?.classList.remove('hovering')
-
-    document.addEventListener('mousemove', move)
-    document.querySelectorAll('a,button,input,textarea,[data-hover]').forEach(el => {
-      el.addEventListener('mouseenter', addHover)
-      el.addEventListener('mouseleave', removeHover)
-    })
-
-    animId = requestAnimationFrame(animate)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerover', over)
     return () => {
-      document.removeEventListener('mousemove', move)
-      cancelAnimationFrame(animId)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerover', over)
     }
-  }, [])
+  }, [enabled, x, y])
+
+  if (!enabled) return null
 
   return (
-    <>
-      <div ref={dotRef} className="cursor-dot" />
-      <div ref={ringRef} className="cursor-ring" />
-    </>
+    <motion.div aria-hidden className="pointer-events-none fixed left-0 top-0 z-[70]" style={{ x: sx, y: sy }}>
+      <div
+        className={`-translate-x-1/2 -translate-y-1/2 rounded-full border transition-all duration-200 ${
+          hovering ? 'h-14 w-14 border-cyan bg-cyan/10' : 'h-8 w-8 border-violet/70'
+        }`}
+      />
+    </motion.div>
   )
 }

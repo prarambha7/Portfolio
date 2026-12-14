@@ -1,159 +1,130 @@
-import { useState, useEffect } from 'react';
-import { NavLink, NavLinkProps } from 'react-router-dom';
-import { Mail, ArrowUpRight } from 'lucide-react';
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowUpRight, Mail } from 'lucide-react'
 
-interface NavItem {
-  label: string;
-  to: string;
-}
-
-const NAV_ITEMS: NavItem[] = [
+const NAV_ITEMS = [
   { label: 'Home', to: '/' },
   { label: 'Projects', to: '/projects' },
   { label: 'Contact', to: '/contact' },
-];
+]
 
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
 
+  useEffect(() => setOpen(false), [pathname])
+
+  // While the mobile menu is open: lock scroll, close on Escape or desktop width
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 30);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    if (!open) return
+    const desktop = window.matchMedia('(min-width: 768px)')
+    const close = () => setOpen(false)
+    const onResize = () => { if (desktop.matches) close() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    document.body.style.overflow = 'hidden'
+    desktop.addEventListener('change', onResize)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = ''
+      desktop.removeEventListener('change', onResize)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
 
-  // Lock body scroll when mobile menu is open
-  useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [open]);
-
-  const linkClass: NavLinkProps['className'] = ({ isActive }) =>
-    `relative font-body text-sm tracking-wide transition-colors duration-200 py-1 group ${
-      isActive ? 'text-ink' : 'text-muted hover:text-ink'
-    }`;
+  const bar = 'block h-0.5 w-5 rounded bg-fg'
 
   return (
-    <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-cream/90 backdrop-blur-md border-b border-border shadow-sm'
-          : 'bg-transparent'
-      }`}
-    >
-      <nav className="max-w-6xl mx-auto px-6 md:px-10 flex items-center justify-between h-16">
-
-        {/* ── Logo ── */}
-        <NavLink to="/" className="group flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-ink flex items-center justify-center group-hover:bg-accent transition-colors duration-300">
-            <span className="font-display text-sm font-bold text-cream leading-none">P</span>
-          </div>
-          <span className="hidden sm:block font-mono text-xs text-muted tracking-[0.22em] uppercase group-hover:text-ink transition-colors duration-200">
-            Prarambha
-          </span>
-        </NavLink>
-
-        {/* ── Desktop Nav ── */}
-        <ul className="hidden md:flex items-center gap-1">
-          {NAV_ITEMS.map(({ label, to }) => (
-            <li key={to}>
-              <NavLink to={to} end={to === '/'} className={linkClass}>
-                {({ isActive }) => (
-                  <>
-                    <span className="px-3 py-1.5 rounded-full inline-block transition-colors duration-200 group-hover:bg-ink/5">
-                      {label}
-                    </span>
-                    {/* Active underline dot */}
-                    {isActive && (
-                      <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-accent" />
-                    )}
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-
-        {/* ── Hire Me ── */}
-        <NavLink
-          to="/contact"
-          className="hidden md:inline-flex items-center gap-2 px-5 py-2 bg-ink text-cream font-mono text-xs tracking-widest uppercase rounded-full hover:bg-accent transition-all duration-200 hover:scale-[1.03] hover:shadow-md group"
-        >
-          <Mail className="w-3 h-3" />
-          Hire me
-          <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 -ml-1 transition-opacity" />
-        </NavLink>
-
-        {/* ── Mobile Toggle ── */}
-        <button
-          onClick={() => setOpen(!open)}
-          className="md:hidden w-9 h-9 flex flex-col items-center justify-center gap-[5px] rounded-xl border border-border bg-white/60 backdrop-blur-sm hover:bg-white transition-all duration-200"
-          aria-label="Toggle menu"
-        >
-          <span className={`block w-4 h-px bg-ink transition-all duration-300 origin-center ${open ? 'rotate-45 translate-y-[6px]' : ''}`} />
-          <span className={`block w-4 h-px bg-ink transition-all duration-300 ${open ? 'opacity-0 scale-x-0' : ''}`} />
-          <span className={`block w-4 h-px bg-ink transition-all duration-300 origin-center ${open ? '-rotate-45 -translate-y-[6px]' : ''}`} />
-        </button>
-      </nav>
-
-      {/* ── Mobile Menu ── */}
-      <div
-        className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out ${
-          open ? 'max-h-screen opacity-100' : 'max-h-0 opacity-0'
-        }`}
+    <>
+      <motion.header
+        initial={{ y: -80, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+        className="fixed inset-x-0 top-4 z-50 px-4"
       >
-        <div className="bg-cream/95 backdrop-blur-md border-b border-border px-6 pt-4 pb-8">
+        <nav className="glass mx-auto flex h-14 max-w-4xl items-center justify-between rounded-full !bg-night/60 px-2">
+          <Link to="/" className="group flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet via-cyan to-coral font-display text-lg font-bold text-night transition-transform duration-500 group-hover:rotate-[360deg]">
+              P
+            </span>
+            <span className="font-display font-semibold tracking-wide">Prarambha</span>
+          </Link>
 
-          {/* Nav links */}
-          <div className="flex flex-col gap-1 mb-8">
-            {NAV_ITEMS.map(({ label, to }, i) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                onClick={() => setOpen(false)}
-                style={{ transitionDelay: open ? `${i * 40}ms` : '0ms' }}
-                className={({ isActive }) =>
-                  `flex items-center justify-between px-4 py-3.5 rounded-2xl font-display text-xl font-semibold transition-all duration-200 ${
-                    isActive
-                      ? 'bg-ink text-cream'
-                      : 'text-ink hover:bg-ink/5'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span>{label}</span>
-                    {isActive
-                      ? <span className="w-2 h-2 rounded-full bg-accent" />
-                      : <ArrowUpRight className="w-4 h-4 opacity-30" />
-                    }
-                  </>
-                )}
-              </NavLink>
+          <ul className="hidden items-center gap-1 md:flex">
+            {NAV_ITEMS.map(({ label, to }) => (
+              <li key={to}>
+                <NavLink to={to} end={to === '/'} className="group relative block px-4 py-2 text-sm">
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <motion.span
+                          layoutId="nav-pill"
+                          className="absolute inset-0 rounded-full border border-white/15 bg-white/10"
+                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                      <span className={`relative transition-colors ${isActive ? 'text-fg' : 'text-muted group-hover:text-fg'}`}>
+                        {label}
+                      </span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          {/* Divider */}
-          <div className="h-px bg-border mb-6" />
-
-          {/* Hire me */}
-          <NavLink
-            to="/contact"
-            onClick={() => setOpen(false)}
-            className="flex items-center justify-center gap-2 w-full py-4 bg-ink text-cream font-mono text-sm tracking-widest uppercase rounded-2xl hover:bg-accent transition-all duration-200"
-          >
-            <Mail className="w-4 h-4" />
+          <Link to="/contact" className="btn-primary !hidden !px-5 !py-2.5 md:!inline-flex">
+            <Mail className="h-4 w-4" />
             Hire me
-          </NavLink>
+          </Link>
 
-          {/* Footer note */}
-          <p className="text-center font-mono text-[10px] text-muted tracking-widest uppercase mt-5">
-            Based in Lalitpur, Nepal 🇳🇵
-          </p>
-        </div>
-      </div>
-    </header>
-  );
+          <button
+            onClick={() => setOpen(!open)}
+            className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-white/10 md:hidden"
+            aria-label="Toggle menu"
+            aria-expanded={open}
+          >
+            <motion.span className={bar} animate={open ? { rotate: 45, y: 8 } : { rotate: 0, y: 0 }} />
+            <motion.span className={bar} animate={{ opacity: open ? 0 : 1 }} />
+            <motion.span className={bar} animate={open ? { rotate: -45, y: -8 } : { rotate: 0, y: 0 }} />
+          </button>
+        </nav>
+      </motion.header>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 flex flex-col justify-center gap-4 overflow-y-auto bg-night/95 px-8 backdrop-blur-xl md:hidden"
+          >
+            {NAV_ITEMS.map(({ label, to }, i) => (
+              <motion.div
+                key={to}
+                initial={{ x: -40, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ delay: 0.08 * i }}
+              >
+                <NavLink
+                  to={to}
+                  end={to === '/'}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center justify-between border-b border-white/10 py-4 font-display text-4xl font-bold"
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span className={isActive ? 'text-gradient' : ''}>{label}</span>
+                      <ArrowUpRight className="h-6 w-6 text-muted" />
+                    </>
+                  )}
+                </NavLink>
+              </motion.div>
+            ))}
+            <p className="eyebrow mt-6">Based in Lalitpur, Nepal 🇳🇵</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
 }

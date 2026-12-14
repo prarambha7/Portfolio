@@ -1,458 +1,335 @@
-import { Link } from 'react-router-dom';
-import { useReveal } from '../hooks/useReveal';
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AnimatePresence, animate, motion, useInView, useReducedMotion } from 'framer-motion'
 import {
-  GitBranch,
-  MapPin,
-  Clock,
-  Rocket,
-  Sparkles,
-  ArrowRight,
-  ExternalLink,
-  Download,
-} from 'lucide-react';
+  ArrowRight, Clock, Code2, Database, Download, GitBranch, Layers, MapPin, Rocket, Server, Sparkles,
+} from 'lucide-react'
+import Magnetic from '../components/Magnetic'
+import Marquee from '../components/Marquee'
+import Reveal from '../components/Reveal'
+import SpotlightCard from '../components/SpotlightCard'
 
 const SKILLS = [
   'JavaScript', 'TypeScript', 'React', 'Node.js',
   'MongoDB', 'Express', 'Git', 'REST APIs',
-];
+]
 
-// SVG icons for tech stack
-const ReactIcon = () => (
-  <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-10 h-10">
-    <circle cx="20" cy="20" r="3.5" fill="#61DAFB" />
-    <ellipse cx="20" cy="20" rx="18" ry="7" stroke="#61DAFB" strokeWidth="1.8" fill="none" />
-    <ellipse cx="20" cy="20" rx="18" ry="7" stroke="#61DAFB" strokeWidth="1.8" fill="none" transform="rotate(60 20 20)" />
-    <ellipse cx="20" cy="20" rx="18" ry="7" stroke="#61DAFB" strokeWidth="1.8" fill="none" transform="rotate(120 20 20)" />
-  </svg>
-);
-
-const MongoDBIcon = () => (
-  <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-10 h-10">
-    <path d="M20 3C20 3 12 13.5 12 22C12 26.4 15.6 30 20 30C24.4 30 28 26.4 28 22C28 13.5 20 3 20 3Z" fill="#10AA50" />
-    <path d="M20 3C20 3 12 13.5 12 22C12 26.4 15.6 30 20 30V3Z" fill="#12924F" />
-    <rect x="18.5" y="28" width="3" height="9" rx="1.5" fill="#B8C4BE" />
-  </svg>
-);
-
-const NodeIcon = () => (
-  <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-10 h-10">
-    <path d="M20 3L34 11.5V28.5L20 37L6 28.5V11.5L20 3Z" fill="#3C873A" />
-    <path d="M20 3L34 11.5V28.5L20 37V3Z" fill="#3C6D22" />
-    <text x="20" y="24" textAnchor="middle" fill="white" fontSize="10" fontWeight="bold" fontFamily="monospace">JS</text>
-  </svg>
-);
-
-const TypeScriptIcon = () => (
-  <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-10 h-10">
-    <rect x="2" y="2" width="36" height="36" rx="4" fill="#3178C6" />
-    <text x="20" y="25" textAnchor="middle" fill="white" fontSize="13" fontWeight="bold" fontFamily="monospace">TS</text>
-  </svg>
-);
+const ROLES = ['MERN stack developer', 'React + TypeScript builder', 'Node.js API crafter']
 
 const STACK = [
-  {
-    label: 'Frontend',
-    icon: ReactIcon,
-    badge: 'React',
-    badgeColor: '#61DAFB',
-    badgeBg: 'rgba(97,218,251,0.12)',
-    items: 'React · TypeScript · Tailwind CSS',
-    desc: 'Building interactive UIs with modern React patterns, hooks, and component architecture.',
-  },
-  {
-    label: 'Backend',
-    icon: NodeIcon,
-    badge: 'Node.js',
-    badgeColor: '#3C873A',
-    badgeBg: 'rgba(60,135,58,0.12)',
-    items: 'Node.js · Express · REST APIs',
-    desc: 'Crafting fast, scalable server-side apps and RESTful APIs.',
-  },
-  {
-    label: 'Database',
-    icon: MongoDBIcon,
-    badge: 'MongoDB',
-    badgeColor: '#10AA50',
-    badgeBg: 'rgba(16,170,80,0.12)',
-    items: 'MongoDB · Mongoose · Atlas',
-    desc: 'Designing flexible NoSQL schemas and managing data with Mongoose ODM.',
-  },
-  {
-    label: 'Language',
-    icon: TypeScriptIcon,
-    badge: 'TypeScript',
-    badgeColor: '#3178C6',
-    badgeBg: 'rgba(49,120,198,0.12)',
-    items: 'TypeScript · JavaScript (ES2022+)',
-    desc: 'Writing strongly-typed, maintainable code across the full stack.',
-  },
-  {
-    label: 'Tools',
-    icon: () => <GitBranch className="w-10 h-10 text-rose-400" />,
-    badge: 'Git',
-    badgeColor: '#F05032',
-    badgeBg: 'rgba(240,80,50,0.1)',
-    items: 'Git · VS Code · Postman',
-    desc: 'Version control, debugging, and API testing in a modern dev workflow.',
-  },
-];
+  { label: 'Frontend', icon: Layers, color: '#61DAFB', items: 'React · TypeScript · Tailwind CSS', desc: 'Building interactive UIs with modern React patterns, hooks, and component architecture.' },
+  { label: 'Backend', icon: Server, color: '#4ade80', items: 'Node.js · Express · REST APIs', desc: 'Crafting fast, scalable server-side apps and RESTful APIs.' },
+  { label: 'Database', icon: Database, color: '#34d399', items: 'MongoDB · Mongoose · Atlas', desc: 'Designing flexible NoSQL schemas and managing data with Mongoose ODM.' },
+  { label: 'Language', icon: Code2, color: '#60a5fa', items: 'TypeScript · JavaScript (ES2022+)', desc: 'Writing strongly-typed, maintainable code across the full stack.' },
+  { label: 'Tools', icon: GitBranch, color: '#fb7185', items: 'Git · VS Code · Postman', desc: 'Version control, debugging, and API testing in a modern dev workflow.' },
+]
 
 const STATS = [
-  { value: '3+', label: 'Live client sites' },
-  { value: '5+', label: 'Projects shipped' },
-  { value: '1+', label: 'Years building' },
-];
+  { value: 3, label: 'Live client sites' },
+  { value: 5, label: 'Projects shipped' },
+  { value: 1, label: 'Years building' },
+]
 
-export default function Home() {
-  const photoRef  = useReveal();
-  const aboutRef  = useReveal();
-  const stackRef  = useReveal();
+const SNAPSHOT = [
+  { label: 'Location', value: 'Lalitpur, Nepal 🇳🇵', icon: MapPin, color: 'text-cyan' },
+  { label: 'Availability', value: 'Open to exciting opportunities', icon: Clock, color: 'text-emerald-400' },
+  { label: 'Currently building', value: 'This portfolio + new side projects', icon: Rocket, color: 'text-coral' },
+  { label: 'Learning', value: 'Advanced TypeScript · System Design · Next.js 15', icon: Sparkles, color: 'text-violet' },
+]
+
+const HEADLINE = [
+  { text: 'I' }, { text: 'build' },
+  { text: 'digital', gradient: true }, { text: 'experiences', gradient: true },
+  { text: 'that' }, { text: 'matter.' },
+]
+
+const CODE: [string, string][] = [
+  ['name', "'Prarambha Khadka'"],
+  ['role', "'Full Stack Developer'"],
+  ['based', "'Lalitpur, Nepal'"],
+  ['stack', "['Mongo', 'Express', 'React', 'Node']"],
+  ['hireable', 'true'],
+]
+
+function RotatingRole() {
+  const [index, setIndex] = useState(0)
+  const reduce = useReducedMotion()
+
+  useEffect(() => {
+    if (reduce) return
+    const id = setInterval(() => setIndex(i => (i + 1) % ROLES.length), 2600)
+    return () => clearInterval(id)
+  }, [reduce])
 
   return (
-    <main className="bg-cream min-h-screen overflow-hidden font-body">
+    <span className="relative inline-flex h-5 overflow-hidden align-bottom">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={ROLES[index]}
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -20, opacity: 0 }}
+          transition={{ duration: 0.3 }}
+          className="whitespace-nowrap text-cyan"
+        >
+          {ROLES[index]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
+
+function CountUp({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const inView = useInView(ref, { once: true })
+  const reduce = useReducedMotion()
+  const [value, setValue] = useState(0)
+
+  useEffect(() => {
+    if (!inView) return
+    const controls = animate(0, to, {
+      duration: reduce ? 0 : 1.4,
+      ease: 'easeOut',
+      onUpdate: v => setValue(Math.round(v)),
+    })
+    return () => controls.stop()
+  }, [inView, reduce, to])
+
+  return <span ref={ref}>{value}+</span>
+}
+
+export default function Home() {
+  return (
+    <main className="overflow-hidden">
 
       {/* ── Hero ── */}
-      <section className="relative max-w-6xl mx-auto px-6 md:px-10 pt-36 pb-28">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.035]"
-          style={{
-            backgroundImage: 'linear-gradient(var(--tw-prose-body,#111) 1px, transparent 1px), linear-gradient(90deg, var(--tw-prose-body,#111) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }}
-        />
-        <div
-          className="pointer-events-none absolute -top-20 right-0 w-[520px] h-[520px] rounded-full opacity-[0.07]"
-          style={{ background: 'radial-gradient(circle, #f97316 0%, transparent 70%)' }}
-        />
-
-        <div className="relative max-w-4xl">
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-border bg-white/60 backdrop-blur-sm mb-8">
+      <section className="mx-auto grid min-h-[100svh] max-w-6xl items-center gap-14 px-6 pb-16 pt-32 md:px-10 lg:grid-cols-[1.35fr_1fr]">
+        <div>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="glass mb-8 inline-flex items-center gap-2.5 rounded-full px-4 py-2"
+          >
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
             </span>
-            <span className="font-mono text-xs text-muted tracking-widest uppercase">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-soft">
               Available for work · Lalitpur, Nepal
             </span>
-          </div>
+          </motion.div>
 
-          <h1
-            className="font-display font-bold leading-[1.04] tracking-tighter mb-6"
-            style={{ fontSize: 'clamp(3rem, 8vw, 5.5rem)' }}
-          >
-            I build{' '}
-            <span
-              className="italic font-medium"
-              style={{
-                background: 'linear-gradient(135deg, #f97316 0%, #fb923c 40%, #fbbf24 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text',
-              }}
-            >
-              digital experiences
-            </span>
-            <br />
-            that matter.
+          <h1 className="mb-7 font-display text-[clamp(2.5rem,8vw,5.5rem)] font-bold leading-[1.02] tracking-tighter">
+            {HEADLINE.map(({ text, gradient }, i) => (
+              <span key={text}>
+                <motion.span
+                  className={`inline-block pb-1 ${gradient ? 'text-gradient' : ''}`}
+                  initial={{ opacity: 0, y: 48, filter: 'blur(12px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  transition={{ delay: 0.15 + i * 0.1, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {text}
+                </motion.span>{' '}
+              </span>
+            ))}
           </h1>
 
-          <p className="text-xl text-ink-light max-w-2xl mb-12 leading-relaxed">
-            Hi, I'm <span className="font-semibold text-ink">Prarambha</span> — a self-taught MERN stack developer
-            passionate about crafting clean, performant web applications from Lalitpur.
-          </p>
-
-          <div className="flex flex-wrap gap-4">
-            <Link
-              to="/projects"
-              className="group inline-flex items-center gap-3 px-8 py-4 bg-ink text-cream font-medium text-base rounded-full hover:bg-accent transition-all duration-300 hover:scale-[1.02] hover:shadow-lg"
-            >
-              Explore my work
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </Link>
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-3 px-8 py-4 border-2 border-ink/20 bg-white/50 backdrop-blur-sm text-ink font-medium text-base rounded-full hover:border-ink hover:bg-white transition-all duration-300"
-            >
-              Let's connect
-              <ExternalLink className="w-4 h-4 opacity-60" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Floating stack logos */}
-        <div className="hidden lg:flex absolute right-12 top-40 flex-col gap-5 opacity-30">
-          {[ReactIcon, MongoDBIcon, NodeIcon, TypeScriptIcon].map((Icon, i) => (
-            <div
-              key={i}
-              className="w-12 h-12 rounded-2xl border border-border bg-white/70 backdrop-blur flex items-center justify-center"
-              style={{ transform: `translateX(${i % 2 === 0 ? '0' : '28px'})` }}
-            >
-              <Icon />
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>
+            <p className="mb-3 font-mono text-sm text-muted">
+              &gt; <RotatingRole />
+            </p>
+            <p className="mb-10 max-w-xl text-lg leading-relaxed text-soft">
+              Hi, I'm <span className="font-semibold text-fg">Prarambha</span> — a self-taught MERN stack developer
+              passionate about crafting clean, performant web applications from Lalitpur.
+            </p>
+            <div className="flex flex-wrap gap-4">
+              <Magnetic>
+                <Link to="/projects" className="btn-primary">
+                  Explore my work <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Magnetic>
+              <Magnetic>
+                <Link to="/contact" className="btn-ghost">Let's connect</Link>
+              </Magnetic>
             </div>
-          ))}
+          </motion.div>
         </div>
 
-        <div className="mt-20 flex items-center gap-6">
-          <span className="font-mono text-xs text-border tracking-widest">01 · HERO</span>
-          <div className="flex-1 h-px bg-border" />
-        </div>
-      </section>
-
-      {/* ── Photo / Identity Section ── */}
-      <section className="max-w-6xl mx-auto px-6 md:px-10 pb-28">
-        <div ref={photoRef} className="reveal">
-          <div className="grid md:grid-cols-2 gap-8 lg:gap-12 items-center">
-
-            {/* Photo side */}
-            <div className="relative flex justify-center md:justify-start">
-
-              {/* Decorative background ring */}
-              <div
-                className="absolute inset-0 rounded-3xl opacity-30"
-                style={{
-                  background: 'radial-gradient(circle at 60% 40%, rgba(249,115,22,0.15) 0%, transparent 70%)',
-                }}
-              />
-
-              {/* Main photo container */}
-              <div className="relative w-72 h-80 md:w-80 md:h-96">
-
-                {/* Offset decorative border */}
-                <div className="absolute inset-0 rounded-3xl border-2 border-accent/30 translate-x-3 translate-y-3" />
-
-                {/* Photo frame */}
-                <div className="relative w-full h-full rounded-3xl overflow-hidden border border-border bg-white/80 shadow-lg">
-                  <img
-                    src="/prarambha.jpg"
-                    alt="Prarambha Khadka — Full Stack Developer"
-                    className="w-full h-full object-cover object-top"
-                    onError={(e) => {
-                      // Fallback placeholder while no image is set
-                      const el = e.currentTarget;
-                      el.style.display = 'none';
-                      const parent = el.parentElement;
-                      if (parent && !parent.querySelector('.photo-placeholder')) {
-                        const placeholder = document.createElement('div');
-                        placeholder.className = 'photo-placeholder w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-orange-50 to-amber-50';
-                        placeholder.innerHTML = `
-                          <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;">
-                            <span style="font-size:28px;font-weight:700;color:white;font-family:serif;">P</span>
-                          </div>
-                          <p style="font-family:monospace;font-size:11px;color:#9ca3af;letter-spacing:0.1em;text-transform:uppercase;">Add your photo</p>
-                          <p style="font-family:monospace;font-size:10px;color:#d1d5db;letter-spacing:0.05em;">src="/images/profile.jpg"</p>
-                        `;
-                        parent.appendChild(placeholder);
-                      }
-                    }}
-                  />
-                </div>
-
-                {/* Floating name badge */}
-                <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap px-5 py-2.5 bg-ink text-cream rounded-full shadow-lg flex items-center gap-2.5">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                  </span>
-                  <span className="font-mono text-xs tracking-widest uppercase">Prarambha · Dev</span>
-                </div>
+        {/* Floating code window */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.5, duration: 0.8 }}
+          className="hidden lg:block"
+        >
+          <div className="animate-float">
+            <SpotlightCard tilt={12} className="!bg-surface/70 shadow-[0_30px_100px_-30px_rgba(139,92,246,0.6)]">
+              <div className="flex items-center gap-2 border-b border-white/10 px-5 py-4">
+                <span className="h-3 w-3 rounded-full bg-coral" />
+                <span className="h-3 w-3 rounded-full bg-amber-300" />
+                <span className="h-3 w-3 rounded-full bg-emerald-400" />
+                <span className="ml-3 font-mono text-xs text-muted">developer.ts</span>
               </div>
-            </div>
-
-            {/* Text side */}
-            <div className="pt-6 md:pt-0">
-              <span className="font-mono text-xs tracking-[3px] uppercase text-accent mb-4 block">
-                The person behind the code
-              </span>
-
-              <h2 className="font-display text-3xl md:text-4xl font-bold text-ink mb-5 leading-tight">
-                Self-taught, shipped real work,<br />
-                <span className="text-ink-light font-medium italic">still learning every day.</span>
-              </h2>
-
-              <p className="font-body text-ink-light leading-relaxed mb-8 text-base">
-                Based in Lalitpur, Nepal — I went from zero to building and deploying real client websites.
-                I care deeply about clean code, good design, and making things that actually work for people.
-              </p>
-
-              {/* Stats row */}
-              <div className="grid grid-cols-3 gap-4 mb-8">
-                {STATS.map(({ value, label }) => (
-                  <div key={label} className="border border-border rounded-2xl p-4 bg-white/60 text-center">
-                    <p
-                      className="font-display font-bold text-ink mb-1"
-                      style={{
-                        fontSize: '1.6rem',
-                        background: 'linear-gradient(135deg, #f97316, #fbbf24)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent',
-                        backgroundClip: 'text',
-                      }}
+              <pre className="whitespace-pre-wrap p-6 font-mono text-[13px] leading-8">
+                <code>
+                  <span className="text-violet">const</span> developer = {'{'}
+                  {CODE.map(([key, value], i) => (
+                    <motion.span
+                      key={key}
+                      className="block pl-5"
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 1 + i * 0.18 }}
                     >
-                      {value}
-                    </p>
-                    <p className="font-mono text-[10px] text-muted uppercase tracking-widest leading-tight">{label}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* CV download */}
-              <a
-                href="/prarambha.pdf"
-                download
-                className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full border border-border bg-white/60 font-mono text-xs tracking-widest uppercase text-muted hover:border-ink hover:text-ink hover:bg-white hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Download CV
-              </a>
-            </div>
+                      <span className="text-cyan">{key}</span>: <span className="text-coral">{value}</span>,
+                    </motion.span>
+                  ))}
+                  {'}'}
+                </code>
+              </pre>
+            </SpotlightCard>
           </div>
-        </div>
-
-        <div className="mt-20 flex items-center gap-6">
-          <span className="font-mono text-xs text-border tracking-widest">02 · PROFILE</span>
-          <div className="flex-1 h-px bg-border" />
-        </div>
+        </motion.div>
       </section>
 
-      {/* ── About ── */}
-      <section className="max-w-6xl mx-auto px-6 md:px-10 pb-28">
-        <div ref={aboutRef} className="reveal grid md:grid-cols-12 gap-12 items-start">
+      <Marquee items={SKILLS} />
 
-          <div className="md:col-span-7">
-            <span className="font-mono text-xs tracking-[3px] uppercase text-accent mb-4 block">About</span>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-ink mb-8 leading-tight">
-              Turning ideas into<br />real things.
-            </h2>
-
-            <div className="space-y-5 text-lg text-ink-light leading-relaxed">
-              <p>
-                I started coding out of pure curiosity and quickly fell in love with turning ideas
-                into functional, beautiful web experiences. Today, I'm deep in the MERN ecosystem and
-                continuously leveling up my craft.
-              </p>
-              <p>
-                I believe in writing clean, maintainable code and designing interfaces that feel fast,
-                intuitive, and delightful to use. When I'm not coding, you'll find me exploring new
-                technologies or enjoying a good cup of Nepali tea ☕
-              </p>
-            </div>
-
-            <div className="mt-10 flex flex-wrap gap-2.5">
-              {SKILLS.map((skill, i) => (
-                <div
-                  key={i}
-                  className="px-4 py-2 rounded-full font-mono text-sm text-ink-light border border-border bg-white/50 hover:border-accent hover:text-accent hover:-translate-y-0.5 transition-all duration-200 cursor-default"
-                >
-                  {skill}
-                </div>
-              ))}
+      {/* ── Profile ── */}
+      <section className="mx-auto grid max-w-6xl items-center gap-16 px-6 py-28 md:grid-cols-2 md:px-10">
+        <Reveal className="flex justify-center">
+          <div className="relative w-full max-w-xs">
+            <div className="absolute -inset-8 rounded-full bg-violet/20 blur-3xl" />
+            <SpotlightCard tilt={14} className="overflow-hidden p-[3px]">
+              {/* Rotating gradient border */}
+              <div className="absolute -inset-1/2 animate-spin-slow bg-[conic-gradient(from_0deg,#8b5cf6,#22d3ee,#fb7185,#8b5cf6)]" />
+              <img
+                src="/prarambha.jpg"
+                alt="Prarambha Khadka — Full Stack Developer"
+                className="relative aspect-[4/5] w-full rounded-[21px] bg-surface object-cover object-top"
+              />
+            </SpotlightCard>
+            <div className="glass absolute -bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full !bg-night/80 px-5 py-2.5">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+              <span className="font-mono text-xs uppercase tracking-widest">Prarambha · Dev</span>
             </div>
           </div>
+        </Reveal>
 
-          {/* Status card */}
-          <div className="md:col-span-5">
-            <div className="rounded-3xl border border-border bg-white/80 backdrop-blur-sm overflow-hidden shadow-sm">
-              <div className="px-8 py-6 border-b border-border bg-white/40">
-                <p className="font-mono text-xs tracking-[2px] uppercase text-muted flex items-center gap-2">
-                  <Rocket className="w-3.5 h-3.5" />
-                  Current snapshot
+        <Reveal delay={0.15}>
+          <p className="eyebrow mb-4">The person behind the code</p>
+          <h2 className="mb-5 font-display text-3xl font-bold leading-tight md:text-4xl">
+            Self-taught, shipped real work, <span className="text-gradient">still learning every day.</span>
+          </h2>
+          <p className="mb-8 leading-relaxed text-soft">
+            Based in Lalitpur, Nepal — I went from zero to building and deploying real client websites.
+            I care deeply about clean code, good design, and making things that actually work for people.
+          </p>
+          <div className="mb-8 grid grid-cols-3 gap-3">
+            {STATS.map(({ value, label }) => (
+              <SpotlightCard key={label} className="!rounded-2xl p-4 text-center">
+                <p className="text-gradient font-display text-3xl font-bold">
+                  <CountUp to={value} />
+                </p>
+                <p className="mt-1 font-mono text-[10px] uppercase leading-tight tracking-widest text-muted">{label}</p>
+              </SpotlightCard>
+            ))}
+          </div>
+          <Magnetic>
+            <a href="/prarambha.pdf" download className="btn-ghost">
+              <Download className="h-4 w-4" /> Download CV
+            </a>
+          </Magnetic>
+        </Reveal>
+      </section>
+
+      {/* ── About (bento) ── */}
+      <section className="mx-auto max-w-6xl px-6 pb-28 md:px-10">
+        <Reveal>
+          <p className="eyebrow mb-4">About</p>
+          <h2 className="mb-12 font-display text-4xl font-bold md:text-6xl">
+            Turning ideas into <span className="text-gradient">real things.</span>
+          </h2>
+        </Reveal>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal className="sm:col-span-2 lg:row-span-2">
+            <SpotlightCard className="h-full p-8">
+              <div className="space-y-5 text-lg leading-relaxed text-soft">
+                <p>
+                  I started coding out of pure curiosity and quickly fell in love with turning ideas
+                  into functional, beautiful web experiences. Today, I'm deep in the MERN ecosystem and
+                  continuously leveling up my craft.
+                </p>
+                <p>
+                  I believe in writing clean, maintainable code and designing interfaces that feel fast,
+                  intuitive, and delightful to use. When I'm not coding, you'll find me exploring new
+                  technologies or enjoying a good cup of Nepali tea ☕
                 </p>
               </div>
-              <div className="px-8 py-7 space-y-7">
-                <div className="flex gap-4 items-start">
-                  <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <MapPin className="w-4 h-4 text-slate-500" />
-                  </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-muted mb-1">Location</p>
-                    <p className="font-semibold text-ink text-[15px]">Lalitpur, Nepal 🇳🇵</p>
-                  </div>
-                </div>
-                <div className="flex gap-4 items-start">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Clock className="w-4 h-4 text-emerald-500" />
-                  </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-muted mb-1">Availability</p>
-                    <p className="font-semibold text-ink text-[15px]">Open to exciting opportunities</p>
-                  </div>
-                </div>
-                <div className="flex gap-4 items-start">
-                  <div className="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Rocket className="w-4 h-4 text-orange-400" />
-                  </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-muted mb-1">Currently building</p>
-                    <p className="font-semibold text-ink text-[15px]">This portfolio + new side projects</p>
-                  </div>
-                </div>
-                <div className="flex gap-4 items-start">
-                  <div className="w-8 h-8 rounded-xl bg-purple-50 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Sparkles className="w-4 h-4 text-purple-400" />
-                  </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-muted mb-1">Learning</p>
-                    <p className="font-semibold text-ink text-[15px]">Advanced TypeScript · System Design · Next.js 15</p>
-                  </div>
-                </div>
+              <div className="mt-8 flex flex-wrap gap-2">
+                {SKILLS.map(skill => (
+                  <span key={skill} className="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 font-mono text-xs text-soft transition-colors hover:border-cyan/60 hover:text-cyan">
+                    {skill}
+                  </span>
+                ))}
               </div>
-            </div>
-          </div>
-        </div>
+            </SpotlightCard>
+          </Reveal>
 
-        <div className="mt-20 flex items-center gap-6">
-          <span className="font-mono text-xs text-border tracking-widest">03 · ABOUT</span>
-          <div className="flex-1 h-px bg-border" />
+          {SNAPSHOT.map(({ label, value, icon: Icon, color }, i) => (
+            <Reveal key={label} delay={i * 0.1}>
+              <SpotlightCard tilt={10} className="h-full p-6">
+                <Icon className={`mb-8 h-7 w-7 ${color}`} />
+                <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-muted">{label}</p>
+                <p className="font-display text-lg font-semibold leading-snug">{value}</p>
+              </SpotlightCard>
+            </Reveal>
+          ))}
         </div>
       </section>
 
       {/* ── Stack ── */}
-      <section className="max-w-6xl mx-auto px-6 md:px-10 pb-36">
-        <div ref={stackRef} className="reveal">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-4">
-            <div>
-              <span className="font-mono text-xs tracking-[3px] uppercase text-accent mb-3 block">Stack</span>
-              <h2 className="font-display text-4xl md:text-5xl font-bold text-ink leading-tight">
-                My current stack
-              </h2>
-            </div>
-            <p className="text-muted font-body max-w-xs hidden md:block text-sm leading-relaxed">
-              Tools and technologies I love working with right now.
-            </p>
-          </div>
+      <section className="mx-auto max-w-6xl px-6 pb-28 md:px-10">
+        <Reveal>
+          <p className="eyebrow mb-4">Stack</p>
+          <h2 className="mb-3 font-display text-4xl font-bold md:text-6xl">My current stack</h2>
+          <p className="mb-12 text-muted">Tools and technologies I love working with right now.</p>
+        </Reveal>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {STACK.map(({ label, icon: Icon, badge, badgeColor, badgeBg, items, desc }) => (
-              <div
-                key={label}
-                className="group relative bg-white/70 backdrop-blur-sm border border-border rounded-3xl p-7 hover:border-accent/40 hover:bg-white hover:shadow-md transition-all duration-300 flex flex-col gap-5 overflow-hidden"
-              >
+        <div className="flex flex-wrap justify-center gap-4">
+          {STACK.map(({ label, icon: Icon, color, items, desc }, i) => (
+            <Reveal key={label} delay={(i % 3) * 0.1} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
+              <SpotlightCard tilt={8} className="h-full p-7">
                 <div
-                  className="pointer-events-none absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-0 group-hover:opacity-30 transition-opacity duration-500"
-                  style={{ background: badgeColor, filter: 'blur(20px)' }}
-                />
-                <div className="flex items-center justify-between">
-                  <div className="w-14 h-14 rounded-2xl border border-border bg-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-300">
-                    <Icon />
-                  </div>
-                  <span
-                    className="px-3 py-1 rounded-full font-mono text-[11px] font-semibold tracking-wider"
-                    style={{ background: badgeBg, color: badgeColor }}
-                  >
-                    {badge}
-                  </span>
+                  className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10"
+                  style={{ color, background: `${color}1a`, boxShadow: `0 0 32px -8px ${color}` }}
+                >
+                  <Icon className="h-7 w-7" />
                 </div>
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-muted mb-1">{label}</p>
-                  <p className="font-semibold text-ink text-[15px] mb-2">{items}</p>
-                  <p className="text-sm text-ink-light leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+                <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-muted">{label}</p>
+                <p className="mb-2 font-display font-semibold">{items}</p>
+                <p className="text-sm leading-relaxed text-soft">{desc}</p>
+              </SpotlightCard>
+            </Reveal>
+          ))}
         </div>
       </section>
 
+      {/* ── Call to action ── */}
+      <section className="mx-auto max-w-6xl px-6 pb-28 md:px-10">
+        <Reveal>
+          <SpotlightCard className="overflow-hidden px-6 py-20 text-center">
+            <h2 className="mb-8 font-display text-4xl font-bold tracking-tight md:text-6xl">
+              Have an idea? <span className="text-gradient">Let's build it.</span>
+            </h2>
+            <Magnetic>
+              <Link to="/contact" className="btn-primary">
+                Start a conversation <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Magnetic>
+          </SpotlightCard>
+        </Reveal>
+      </section>
     </main>
-  );
+  )
 }

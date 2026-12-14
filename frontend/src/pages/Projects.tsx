@@ -1,23 +1,25 @@
 import { useState } from 'react'
-import { useReveal } from '../hooks/useReveal'
-import { ArrowUpRight, Lock, ExternalLink, Globe } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowUpRight, Lock, ExternalLink, Globe, Check } from 'lucide-react'
+import Reveal from '../components/Reveal'
+import SpotlightCard from '../components/SpotlightCard'
 
 // ── Tech Icon SVGs (official brand icons) ──────────────────────────────────
 const TechIcon: Record<string, JSX.Element> = {
   React: (
     <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none">
-      <circle cx="12" cy="12" r="2.139" fill="#61DAFB"/>
+      <circle cx="12" cy="12" r="2.139" fill="#61DAFB" />
       <g stroke="#61DAFB" strokeWidth="1.1">
-        <ellipse cx="12" cy="12" rx="10.5" ry="4"/>
-        <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(60 12 12)"/>
-        <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(120 12 12)"/>
+        <ellipse cx="12" cy="12" rx="10.5" ry="4" />
+        <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(60 12 12)" />
+        <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(120 12 12)" />
       </g>
     </svg>
   ),
 
   TypeScript: (
     <svg viewBox="0 0 24 24" className="w-5 h-5">
-      <rect width="24" height="24" rx="2" fill="#3178C6"/>
+      <rect width="24" height="24" rx="2" fill="#3178C6" />
       <path
         fill="#fff"
         d="M13.44 12.77h2.13v-.87h-5.2v.87h2.12v6.1h.95v-6.1zM16.04 18.37c.41.23.93.37 1.57.37.62 0 1.12-.14 1.51-.42.39-.28.58-.67.58-1.16 0-.36-.1-.66-.3-.9-.2-.24-.56-.46-1.07-.65l-.74-.27c-.32-.12-.54-.24-.67-.37-.12-.12-.18-.28-.18-.46 0-.2.08-.36.23-.48.16-.12.38-.18.67-.18.27 0 .52.06.74.17.22.1.42.25.57.44l.59-.62a2.3 2.3 0 00-.84-.61 2.72 2.72 0 00-1.1-.22c-.57 0-1.04.15-1.4.44-.37.3-.55.68-.55 1.14 0 .37.1.68.3.93.2.24.55.46 1.04.63l.76.28c.32.12.55.24.67.36.12.13.18.3.18.5 0 .23-.09.41-.27.54-.18.13-.44.2-.77.2-.3 0-.59-.07-.86-.2a2.1 2.1 0 01-.7-.56l-.62.67c.22.28.51.5.86.63z"
@@ -49,10 +51,7 @@ const TechIcon: Record<string, JSX.Element> = {
 
   Express: (
     <svg viewBox="0 0 24 24" className="w-5 h-5">
-      <path
-        fill="currentColor"
-        d="M24 18.588a1.529 1.529 0 01-1.895-.72l-3.45-4.771-.5-.667-4.003 5.444a1.466 1.466 0 01-1.802.708l5.158-6.92-4.798-6.251a1.595 1.595 0 011.9.666l3.576 4.83 3.596-4.81a1.435 1.435 0 011.788-.668L21.708 10.7l-2.522 3.283a.666.666 0 000 .994l4.804 6.408c-.01-.02-.04-.046-.016-.799h.026zM.002 11.576l.42-2.075c1.154-4.103 5.858-5.81 9.094-3.27 1.895 1.489 2.368 3.597 2.275 5.973H1.116C.943 16.447 4.005 19.009 7.92 17.7a4.078 4.078 0 002.582-2.tuple.402.402 0 01.502-.14l1.314.587a.4.4 0 01.14.557 5.53 5.53 0 01-2.9 2.775c-3.91 1.496-8.274-.587-9.328-4.86-.ozzy079-.34-.129-.691-.157-1.043H.002zm1.143-2.409h9.358c-.057-3.156-2.145-5.239-4.488-5.109C3.23 4.172.93 6.289 1.145 9.167z"
-      />
+      <text x="12" y="16.5" textAnchor="middle" fill="currentColor" fontSize="12" fontFamily="monospace">ex</text>
     </svg>
   ),
 
@@ -85,7 +84,7 @@ const TechIcon: Record<string, JSX.Element> = {
 
   JavaScript: (
     <svg viewBox="0 0 24 24" className="w-5 h-5">
-      <rect width="24" height="24" fill="#F7DF1E"/>
+      <rect width="24" height="24" fill="#F7DF1E" />
       <path
         fill="#323330"
         d="M0 0h24v24H0V0zm22.034 18.276c-.175-1.095-.888-2.015-3.003-2.873-.736-.345-1.554-.585-1.797-1.14-.091-.33-.105-.51-.046-.705.15-.646.915-.84 1.515-.66.39.12.75.42.976.9 1.034-.676 1.034-.676 1.755-1.125-.27-.42-.404-.601-.586-.78-.63-.705-1.469-1.065-2.834-1.034l-.705.089c-.676.165-1.32.525-1.71 1.005-1.14 1.291-.811 3.541.569 4.471 1.365 1.02 3.361 1.244 3.616 2.205.24 1.17-.87 1.545-1.966 1.41-.811-.18-1.26-.586-1.755-1.336l-1.83 1.051c.21.48.45.689.81 1.109 1.74 1.756 6.09 1.666 6.871-1.004.029-.09.24-.705.074-1.65l.046.067zm-8.983-7.245h-2.248c0 1.938-.009 3.864-.009 5.805 0 1.232.063 2.363-.138 2.711-.33.689-1.18.601-1.566.48-.396-.196-.597-.466-.83-.855-.063-.105-.11-.196-.127-.196l-1.825 1.125c.305.63.75 1.172 1.324 1.517.855.51 2.004.675 3.207.405.783-.226 1.458-.691 1.811-1.411.51-.93.402-2.07.397-3.346.012-2.054 0-4.109 0-6.179l.004-.056z"
@@ -96,7 +95,7 @@ const TechIcon: Record<string, JSX.Element> = {
   JWT: (
     <svg viewBox="0 0 24 24" className="w-5 h-5">
       <path
-        fill="#000000"
+        fill="currentColor"
         d="M10.2 0v6.456L12 8.928l1.8-2.472V0zm3.6 0v6.456l-1.8 2.472L10.2 6.456V0zM0 10.2h6.456l2.472 1.8-2.472 1.8H0zm24 0h-6.456l-2.472 1.8 2.472 1.8H24zM10.2 24v-6.456l1.8-2.472 1.8 2.472V24zm3.6 0v-6.456l-1.8-2.472-1.8 2.472V24z"
       />
       <path
@@ -108,11 +107,11 @@ const TechIcon: Record<string, JSX.Element> = {
 
   'Context API': (
     <svg viewBox="0 0 24 24" className="w-5 h-5">
-      <circle cx="12" cy="12" r="2.5" fill="#61DAFB"/>
+      <circle cx="12" cy="12" r="2.5" fill="#61DAFB" />
       <g stroke="#61DAFB" strokeWidth="1.1" fill="none">
-        <ellipse cx="12" cy="12" rx="10.5" ry="4"/>
-        <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(60 12 12)"/>
-        <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(120 12 12)"/>
+        <ellipse cx="12" cy="12" rx="10.5" ry="4" />
+        <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(60 12 12)" />
+        <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(120 12 12)" />
       </g>
     </svg>
   ),
@@ -152,13 +151,13 @@ interface Project {
   github?: string
   live?: string
   private?: boolean
-  client?: boolean 
+  client?: boolean
 }
 
 const PROJECTS: Project[] = [
   // ── Live Client Work ──
 
-{
+  {
     id: 1,
     title: 'Tenplast',
     description:
@@ -175,7 +174,7 @@ const PROJECTS: Project[] = [
     live: 'https://tenixgroup.com/',
     client: true,
   },
-{
+  {
     id: 2,
     title: 'Solukhumbu',
     description:
@@ -191,7 +190,7 @@ const PROJECTS: Project[] = [
     live: 'https://test.soulkhumbu.com/',
     client: true,
   },
-{
+  {
     id: 3,
     title: 'Shisha Shop Nepal',
     description:
@@ -207,7 +206,7 @@ const PROJECTS: Project[] = [
     live: 'https://shishashopnepal.com/',
     client: true,
   },
-{
+  {
     id: 4,
     title: 'Babal Amsterdam',
     description:
@@ -224,7 +223,7 @@ const PROJECTS: Project[] = [
     live: 'https://www.babalamsterdam.nl/',
     client: true,
   },
-{
+  {
     id: 5,
     title: 'AVSAA Collection',
     description:
@@ -243,7 +242,7 @@ const PROJECTS: Project[] = [
   },
 
   // ── Personal Projects ──
-{
+  {
     id: 6,
     title: 'Brew & Co. Cafe',
     description:
@@ -260,7 +259,7 @@ const PROJECTS: Project[] = [
     live: 'https://cafe-nine-theta.vercel.app/',
     github: 'https://github.com/prarambha7',
   },
-{
+  {
     id: 7,
     title: 'Venus Dental',
     description:
@@ -277,7 +276,7 @@ const PROJECTS: Project[] = [
     live: 'https://venus-five-sage.vercel.app/',
     github: 'https://github.com/prarambha7',
   },
-{
+  {
     id: 8,
     title: 'BizStyle Nepal',
     description:
@@ -293,7 +292,7 @@ const PROJECTS: Project[] = [
     live: 'https://www.bizstylenepal.com/',
     client: true,
   },
-{
+  {
     id: 9,
     title: 'Portfolio Website',
     description:
@@ -309,7 +308,7 @@ const PROJECTS: Project[] = [
     github: 'https://github.com/prarambha7',
     live: '#',
   },
-{
+  {
     id: 10,
     title: 'Balajee Manufacturing Pvt. Ltd.',
     description:
@@ -324,7 +323,7 @@ const PROJECTS: Project[] = [
     live: 'https://balaji-two.vercel.app/',
     client: true,
   },
-{
+  {
     id: 11,
     title: 'AgroTech',
     description:
@@ -340,7 +339,7 @@ const PROJECTS: Project[] = [
     year: '2023',
     github: 'https://github.com/prarambha7',
   },
-{
+  {
     id: 12,
     title: 'Mann Lake',
     description:
@@ -354,7 +353,7 @@ const PROJECTS: Project[] = [
     year: '2024',
     github: 'https://github.com/prarambha7',
   },
-{
+  {
     id: 13,
     title: 'Summit Nepal',
     description:
@@ -373,180 +372,177 @@ const PROJECTS: Project[] = [
 const TAGS = ['All', 'Client Work', 'Full Stack', 'Frontend']
 
 const TAG_COLORS: Record<string, string> = {
-  'Full Stack': 'text-violet-500 bg-violet-50',
-  Frontend:    'text-sky-500 bg-sky-50',
-  Backend:     'text-emerald-600 bg-emerald-50',
+  'Full Stack': 'text-violet bg-violet/10',
+  Frontend: 'text-cyan bg-cyan/10',
+}
+
+const COVERS = [
+  'from-violet/50 via-violet/10 to-cyan/30',
+  'from-cyan/40 via-cyan/5 to-emerald-400/30',
+  'from-coral/45 via-coral/10 to-violet/30',
+  'from-amber-400/35 via-coral/10 to-coral/30',
+]
+
+const host = (url?: string) =>
+  url && url !== '#' ? new URL(url).hostname.replace(/^www\./, '') : null
+
+function ProjectCard({ project, featured }: { project: Project; featured: boolean }) {
+  const domain = host(project.live)
+
+  return (
+    <SpotlightCard
+      tilt={featured ? 3 : 7}
+      className={`group flex h-full flex-col overflow-hidden ${featured ? 'lg:flex-row' : ''}`}
+    >
+      {/* Browser-style cover */}
+      <div className={`relative shrink-0 overflow-hidden bg-gradient-to-br ${COVERS[project.id % COVERS.length]} ${featured ? 'min-h-[220px] lg:w-1/2' : 'h-44'}`}>
+        <div className="bg-grid absolute inset-0" />
+        <div className="absolute inset-x-6 bottom-0 top-7 rounded-t-xl border border-b-0 border-white/15 bg-night/70 backdrop-blur transition-transform duration-500 group-hover:-translate-y-2">
+          <div className="flex items-center gap-1.5 border-b border-white/10 px-3 py-2">
+            <span className="h-2 w-2 rounded-full bg-coral" />
+            <span className="h-2 w-2 rounded-full bg-amber-300" />
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="ml-2 truncate font-mono text-[10px] text-muted">{domain ?? 'localhost'}</span>
+          </div>
+          <p aria-hidden className={`px-4 text-center ${featured ? 'pt-20' : 'pt-4'} font-display text-2xl font-bold tracking-tight text-fg/90 md:text-3xl`}>
+            {project.title}
+          </p>
+        </div>
+      </div>
+
+      <div className={`relative flex flex-1 flex-col gap-4 p-6 ${featured ? 'lg:p-9' : ''}`}>
+        <div className="flex flex-wrap items-center gap-2">
+          {project.client && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-widest text-emerald-400">
+              <Globe className="h-2.5 w-2.5" /> Live Client
+            </span>
+          )}
+          <span className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-widest ${TAG_COLORS[project.tag] ?? 'bg-white/5 text-muted'}`}>
+            {project.tag}
+          </span>
+          <span className="ml-auto font-mono text-xs text-muted">{project.year}</span>
+        </div>
+
+        <h3 className={`font-display font-bold leading-snug ${featured ? 'text-3xl' : 'text-xl'}`}>
+          {project.title}
+        </h3>
+        <p className="text-sm leading-relaxed text-soft">{project.description}</p>
+
+        <ul className="flex flex-col gap-1.5 border-t border-white/10 pt-4">
+          {project.features.map(f => (
+            <li key={f} className="flex items-start gap-2 text-xs text-muted">
+              <Check className="mt-0.5 h-3 w-3 shrink-0 text-cyan" />
+              {f}
+            </li>
+          ))}
+        </ul>
+
+        <ul className="flex flex-wrap gap-2">
+          {project.tech.map(t => (
+            <li key={t} title={t} aria-label={t} className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 transition-transform hover:-translate-y-1">
+              {TechIcon[t] ?? <span className="font-mono text-[8px] text-muted">{t.slice(0, 3)}</span>}
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-auto flex gap-2 pt-2">
+          {project.github && !project.private && (
+            <a href={project.github} target="_blank" rel="noreferrer" className="btn-ghost flex-1 !px-3 !py-2.5 !text-xs">
+              GitHub <ArrowUpRight className="h-3 w-3" />
+            </a>
+          )}
+          {domain && (
+            <a href={project.live} target="_blank" rel="noreferrer" className="btn-primary flex-1 !px-3 !py-2.5 !text-xs">
+              Visit site <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+          {project.private && (
+            <span className="btn-ghost flex-1 !px-3 !py-2.5 !text-xs">
+              <Lock className="h-3 w-3" /> Private
+            </span>
+          )}
+        </div>
+      </div>
+    </SpotlightCard>
+  )
+}
+
+function ProjectGrid({ title, projects, client }: { title: string; projects: Project[]; client?: boolean }) {
+  return (
+    <motion.section layout="position" className={projects.length ? 'mb-16' : ''}>
+      {projects.length > 0 && <h2 className="eyebrow mb-6">{title}</h2>}
+      <div className={`grid gap-5 ${client ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'}`}>
+        <AnimatePresence mode="popLayout">
+          {projects.map((project, i) => {
+            // An odd number of client sites leaves one over, so the first spans the row
+            const featured = !!client && i === 0 && projects.length % 2 === 1
+            return (
+              <motion.div
+                key={project.id}
+                layout
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ duration: 0.45 }}
+                className={featured ? 'md:col-span-2' : ''}
+              >
+                <ProjectCard project={project} featured={featured} />
+              </motion.div>
+            )
+          })}
+        </AnimatePresence>
+      </div>
+    </motion.section>
+  )
 }
 
 export default function Projects() {
   const [active, setActive] = useState('All')
-  const headerRef = useReveal()
-  const gridRef   = useReveal()
 
   const filtered =
-    active === 'All'         ? PROJECTS :
-    active === 'Client Work' ? PROJECTS.filter(p => p.client) :
-    PROJECTS.filter(p => p.tag === active)
+    active === 'All' ? PROJECTS :
+      active === 'Client Work' ? PROJECTS.filter(p => p.client) :
+        PROJECTS.filter(p => p.tag === active)
 
-  const clientCount   = PROJECTS.filter(p => p.client).length
-  const personalCount = PROJECTS.filter(p => !p.client).length
+  const clientCount = PROJECTS.filter(p => p.client).length
+  const personalCount = PROJECTS.length - clientCount
 
   return (
-    <main className="bg-cream min-h-screen pt-28 pb-28 px-6 md:px-10 overflow-hidden">
-
-      <div
-        className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[700px] h-[300px] opacity-[0.05] rounded-full"
-        style={{ background: 'radial-gradient(ellipse, #f97316 0%, transparent 70%)' }}
-      />
-
-      <div className="max-w-5xl mx-auto">
-
-        {/* ── Header ── */}
-        <div ref={headerRef} className="reveal mb-14">
-          <span className="font-mono text-xs tracking-[3px] uppercase text-accent mb-4 block">
-            Selected work
-          </span>
-
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <div>
-              <h1 className="font-display text-5xl md:text-6xl font-bold text-ink tracking-tighter leading-tight">
-                Projects
-              </h1>
-              <p className="mt-3 font-body text-ink-light text-base">
-                {clientCount} live client sites &amp; {personalCount} personal projects
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {TAGS.map(tag => (
-                <button
-                  key={tag}
-                  onClick={() => setActive(tag)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 font-mono text-xs tracking-widest uppercase rounded-full border transition-all duration-200 ${
-                    active === tag
-                      ? 'bg-ink text-cream border-ink shadow-sm'
-                      : 'border-border text-muted hover:border-ink hover:text-ink bg-white/60'
-                  }`}
-                >
-                  {tag}
-                  {tag === 'Client Work' && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-8 h-px bg-border" />
-        </div>
-
-        {/* ── Grid ── */}
-        <div ref={gridRef} className="reveal grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map(project => (
-            <article
-              key={project.id}
-              className="group relative bg-white/70 backdrop-blur-sm border border-border rounded-3xl overflow-hidden flex flex-col hover:border-accent/40 hover:bg-white hover:shadow-md transition-all duration-300"
-            >
-              {/* Hover glow */}
-              <div
-                className="pointer-events-none absolute -bottom-8 -right-8 w-32 h-32 rounded-full opacity-0 group-hover:opacity-20 transition-opacity duration-500"
-                style={{ background: '#f97316', filter: 'blur(30px)' }}
-              />
-
-              <div className="flex flex-col flex-1 p-7 gap-3">
-
-                {/* Meta row */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  {project.client && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-mono text-[9px] tracking-widest uppercase text-orange-500 bg-orange-50">
-                      <Globe className="w-2.5 h-2.5" /> Live Client
-                    </span>
-                  )}
-                  <span className={`px-2.5 py-1 rounded-full font-mono text-[9px] tracking-widest uppercase ${TAG_COLORS[project.tag] ?? 'text-muted bg-border/30'}`}>
-                    {project.tag}
-                  </span>
-                  <span className="font-mono text-xs text-muted ml-auto">{project.year}</span>
-                </div>
-
-                {/* Title */}
-                <h3 className="font-display text-xl font-bold text-ink leading-snug group-hover:text-accent transition-colors duration-200">
-                  {project.title}
-                </h3>
-
-                {/* Description */}
-                <p className="font-body text-sm text-ink-light leading-relaxed">
-                  {project.description}
-                </p>
-
-                {/* Tech icons */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  {project.tech.slice(0, 5).map(t => (
-                    <span
-                      key={t}
-                      title={t}
-                      className="w-8 h-8 rounded-lg border border-border bg-cream flex items-center justify-center flex-shrink-0"
-                    >
-                      {TechIcon[t] ?? (
-                        <span className="font-mono text-[8px] text-muted">{t.slice(0, 3)}</span>
-                      )}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Key features */}
-                <div className="pt-3 border-t border-border">
-                  <p className="font-mono text-[9px] tracking-[2px] uppercase text-muted mb-2">
-                    Key Features
-                  </p>
-                  <ul className="flex flex-col gap-1.5">
-                    {project.features.map(f => (
-                      <li key={f} className="flex items-center gap-2 text-xs text-ink-light font-body">
-                        <span className="text-emerald-500 text-[10px] flex-shrink-0">✓</span>
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
- 
-                {/* Action buttons */}
-                <div className="flex gap-2 mt-auto pt-2">
-                  {project.github && !project.private && (
-                    <a
-                      href={project.github}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-border font-mono text-[10px] text-muted hover:border-ink hover:text-ink bg-white transition-all duration-200 hover:-translate-y-0.5"
-                    >
-                      GitHub <ArrowUpRight className="w-3 h-3" />
-                    </a>
-                  )}
-                  {project.live && project.live !== '#' && (
-                    <a
-                      href={project.live}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-ink text-cream font-mono text-[10px] hover:bg-accent transition-all duration-200 hover:-translate-y-0.5"
-                    >
-                      Visit site <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                  {project.private && (
-                    <span className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-border font-mono text-[10px] text-muted bg-white/50 cursor-default">
-                      <Lock className="w-3 h-3" /> Private
-                    </span>
-                  )}
-                </div>
-
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {filtered.length === 0 && (
-          <p className="text-center py-24 font-body text-muted">
-            No projects in this category yet.
+    <main className="overflow-hidden px-6 pb-16 pt-36 md:px-10">
+      <div className="mx-auto max-w-6xl">
+        <Reveal className="mb-12">
+          <p className="eyebrow mb-4">Selected work</p>
+          <h1 className="font-display text-6xl font-bold leading-none tracking-tighter md:text-8xl">
+            My <span className="text-gradient">projects.</span>
+          </h1>
+          <p className="mt-5 text-soft">
+            {clientCount} live client sites &amp; {personalCount} personal projects
           </p>
-        )}
 
+          <div className="mt-8 flex flex-wrap gap-2">
+            {TAGS.map(tag => (
+              <button
+                key={tag}
+                onClick={() => setActive(tag)}
+                aria-pressed={active === tag}
+                className={`relative rounded-full border border-white/10 px-5 py-2.5 font-mono text-xs uppercase tracking-widest transition-colors ${active === tag ? 'text-night' : 'text-muted hover:text-fg'}`}
+              >
+                {active === tag && (
+                  <motion.span
+                    layoutId="filter-pill"
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-violet via-cyan to-coral"
+                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                  />
+                )}
+                <span className="relative">{tag}</span>
+              </button>
+            ))}
+          </div>
+        </Reveal>
+
+        <ProjectGrid title="Client work" client projects={filtered.filter(p => p.client)} />
+        <ProjectGrid title="Personal projects" projects={filtered.filter(p => !p.client)} />
       </div>
     </main>
   )
