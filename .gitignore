@@ -1,0 +1,4 @@
+# Keep local settings and credentials out of every app.
+.env
+.env.*
+!.env.example
