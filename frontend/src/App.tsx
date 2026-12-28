@@ -1,60 +1,44 @@
+import { useLayoutEffect, useRef } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'framer-motion'
-import Background from './components/Background'
-import Cursor from './components/Cursor'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Home from './pages/Home'
 import Projects from './pages/Projects'
 import Contact from './pages/Contact'
+import Backdrop from './scene/Backdrop'
 
-function ScrollProgress() {
-  const { scrollYProgress } = useScroll()
-  const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 25 })
-  return (
-    <motion.div
-      className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-gradient-to-r from-violet via-cyan to-coral"
-      style={{ scaleX }}
-    />
-  )
-}
+function Portfolio() {
+  const { pathname, hash, key } = useLocation()
+  const previous = useRef('')
 
-function AnimatedRoutes() {
-  const location = useLocation()
+  useLayoutEffect(() => {
+    const section = hash && document.getElementById(hash.slice(1))
+    if (section) section.scrollIntoView()
+    else window.scrollTo({ top: 0, behavior: previous.current === pathname ? 'smooth' : 'instant' })
+    previous.current = pathname
+    const title = pathname === '/projects' ? 'Work' : pathname === '/contact' ? 'Contact' : 'Full-stack developer'
+    document.title = 'Prarambha Khadka — ' + title
+    // `key` changes on every click, so repeating a link scrolls there again.
+  }, [pathname, hash, key])
+
   return (
-    <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -24 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-      >
-        <Routes location={location}>
-          <Route path="/" element={<Home />} />
-          <Route path="/projects" element={<Projects />} />
-          <Route path="/contact" element={<Contact />} />
-        </Routes>
-      </motion.div>
-    </AnimatePresence>
+    <>
+      <Backdrop />
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/projects" element={<Projects />} />
+        <Route path="/contact" element={<Contact />} />
+      </Routes>
+      <Footer />
+    </>
   )
 }
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <MotionConfig reducedMotion="user">
-        <Background />
-        <Cursor />
-        <ScrollProgress />
-        <div className="relative flex min-h-screen flex-col">
-          <Navbar />
-          <div className="flex-1">
-            <AnimatedRoutes />
-          </div>
-          <Footer />
-        </div>
-      </MotionConfig>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Portfolio />
     </BrowserRouter>
   )
 }
