@@ -14,7 +14,7 @@
 }
 @font-face {
   font-family: Anek;
-  src: url('@fontsource-variable/anek-devanagari/files/anek-devanagari-devanagari-standard-normal.woff2') format('woff2');
+  src: url('./fonts/anek-prarambha.woff2') format('woff2');
   font-weight: 100 800;
   font-stretch: 75% 125%;
   font-display: swap;
@@ -85,9 +85,14 @@ h1 span, h2 span { color: var(--sun) }
 }
 
 /* Lalitpur */
-.backdrop { position: fixed; inset: 0; z-index: -1; background: var(--night); overflow: hidden }
-.backdrop canvas, .backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
-.backdrop canvas { opacity: 0; transition: opacity .9s }
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--night) var(--poster) center / cover no-repeat;
+}
+.backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .62s }
 .backdrop canvas.live { opacity: 1 }
 /* Navigation */
 .masthead {
@@ -111,9 +116,38 @@ h1 span, h2 span { color: var(--sun) }
 }
 .masthead.is-scrolled::before { display: none }
 body:has(.contact) .masthead::before { background: linear-gradient(#050812ad, transparent) }
-.logo { display: block; position: relative; z-index: 1; justify-self: start }
+.brand { position: relative; z-index: 1; display: flex; align-items: center; gap: clamp(16px, 1.8vw, 32px); justify-self: start }
+.logo { display: block }
 .spark { fill: var(--sun) }
-.status { grid-column: 3; grid-row: 1; justify-self: end; font-size: 14px; font-weight: 500; letter-spacing: -.018em }
+.music {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--snow);
+  transition: color .2s;
+}
+.brand .music::before { content: ''; width: 1px; height: 19px; background: currentColor; opacity: .27; margin-right: 10px }
+.music:hover, .equalizer { color: var(--sun) }
+.equalizer { width: 18px; height: 18px; display: flex; align-items: center; gap: 2px }
+.equalizer i { display: block; height: 13px; width: 2px; border-radius: 2px; background: currentColor }
+.equalizer i:nth-child(1) { height: 7px }
+.equalizer i:nth-child(3) { height: 17px }
+.equalizer i:nth-child(4) { height: 10px }
+.equalizer i:nth-child(5) { height: 6px }
+@media (prefers-reduced-motion: no-preference) {
+  .equalizer i { animation: meter .65s ease-in-out infinite alternate }
+  .equalizer i:nth-child(2) { animation-delay: -.45s }
+  .equalizer i:nth-child(3) { animation-delay: -.22s }
+  .equalizer i:nth-child(4) { animation-delay: -.64s }
+  .equalizer i:nth-child(5) { animation-delay: -.12s }
+  @keyframes meter { from { transform: scaleY(.35) } to { transform: scaleY(1) } }
+}
+.header-actions { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; gap: clamp(16px, 2vw, 36px) }
+.status { font-size: 14px; font-weight: 500; letter-spacing: -.018em }
 .masthead nav { grid-column: 2; grid-row: 1; display: flex; gap: clamp(32px, 3.25vw, 56px); font-size: clamp(14px, 1.08vw, 17px); font-weight: 500 }
 .masthead nav a { position: relative; padding: 6px 0; color: #c3c9d6; transition: color .2s }
 .masthead nav a:hover, .masthead nav a[aria-current] { color: white }
@@ -201,6 +235,7 @@ body:has(.city-view[open]) :is(.masthead, main > section, .credits) { visibility
 .city-view[open] { display: flex; flex-direction: column; justify-content: space-between }
 .city-view .button { align-self: flex-end; min-height: 42px; padding-inline: 19px; font-size: 14px; gap: 7px }
 .city-view > div { display: flex; align-items: center; justify-content: space-between }
+.tour-controls .music { padding-inline: 16px; border-radius: 24px; background: var(--night); color: var(--snow) }
 .city-view h2 { font-size: clamp(26px, 3.6vw, 60px) }
 
 /* Project gallery */
@@ -296,6 +331,26 @@ body:has(.city-view[open]) :is(.masthead, main > section, .credits) { visibility
 }
 .socials { display: flex; gap: 8px; color: var(--snow) }
 .socials a { display: grid; place-items: center; width: 40px; height: 40px; transition: color .2s }
+.whatsapp-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 28px;
+  border: 1px solid #86e4b363;
+  background: #102f29cf;
+  color: #f3fff9;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: background-color .25s, border-color .25s;
+}
+.whatsapp-contact span { font-weight: 450; font-variant-numeric: tabular-nums }
+.whatsapp-contact svg, .socials .whatsapp:hover { color: #70efab }
+.whatsapp-contact:hover { background: #124539; border-color: #79e5aa }
+[data-theme=day] .whatsapp-contact { color: #143b31; background: #f3fff5ec; border-color: #28765175 }
+[data-theme=day] .whatsapp-contact:hover { background: #d5f7e2; border-color: #168655 }
+[data-theme=day] .whatsapp-contact svg, [data-theme=day] .socials .whatsapp:hover { color: #097245 }
 
 /* Inner pages */
 .page { min-height: 100vh; min-height: 100svh; padding: clamp(120px, 19vh, 200px) var(--gutter) 100px }
@@ -420,8 +475,8 @@ button:disabled { opacity: .65; cursor: wait }
   .archive-head { position: static }
   .page.contact { grid-template-columns: 1fr; padding-block: 128px 70px; gap: 32px; background: linear-gradient(#06091140,#06091191 55%) }
   .invitation { width: min(100%, 640px); justify-self: center }
-  .direct { margin: 19px 0 12px }
-  .status { font-size: 12px }
+  .direct { margin: 19px 0 30px }
+  .status { display: none }
   .actions { gap: 11px }
   .button { gap: 9px; padding-inline: 18px }
   .local { gap: 8px }
@@ -431,8 +486,13 @@ button:disabled { opacity: .65; cursor: wait }
   .masthead { padding-block: 16px }
   .masthead.is-open { backdrop-filter: none }
   .logo svg { width: 44px }
-  .status { grid-column: 2; justify-self: center }
-  .menu { display: block; position: relative; z-index: 1; justify-self: end; padding: 8px 0; font-weight: 550; font-size: 15px }
+  .brand { gap: 7px }
+  .brand .music { width: 40px }
+  .brand .music-label, .brand .music::before { display: none }
+  .header-actions { display: contents }
+  .masthead.is-open .status { display: inline-flex; position: fixed; bottom: 5vh; left: var(--gutter); z-index: 1 }
+  .theme-picker { grid-column: 2; grid-row: 1 }
+  .menu { grid-column: 3; grid-row: 1; display: block; position: relative; z-index: 1; justify-self: end; padding: 8px 0; font-weight: 550; font-size: 15px }
   .masthead nav { display: none }
   .masthead.is-open nav {
     position: fixed;
@@ -477,6 +537,7 @@ button:disabled { opacity: .65; cursor: wait }
   .direct { gap: 8px }
   .direct a { font-size: clamp(13px,4vw,18px) }
   .direct button { width: 35px; height: 35px }
+  .whatsapp-contact { font-size: 14px; padding-inline: 14px; gap: 8px }
   .postcard { padding: 25px clamp(18px,5.6vw,32px) 30px; border-radius: 13px }
   .recipient { margin: 0 0 23px; padding-top: 0; column-gap: 6px }
   .recipient strong { font-size: clamp(14px,4vw,18px) }
@@ -492,14 +553,14 @@ button:disabled { opacity: .65; cursor: wait }
   .page { padding-block: 110px 60px }
 }
 @media (max-aspect-ratio: 13/10) {
-  .backdrop img { object-position: 82% 50% }
+  .backdrop { background-position: 82% 50% }
   .hero::before { background: linear-gradient(90deg, #050714f0, #07091acc 35%, #080b1e73 48%, transparent 65%) }
 }
 @media (min-aspect-ratio: 19/10) {
-  .backdrop img { object-position: center 29% }
+  .backdrop { background-position: center 29% }
 }
 @media (max-aspect-ratio: 9/10) {
-  .backdrop img { object-position: center 65% }
+  .backdrop { background-position: center 65% }
   .hero {
     align-items: flex-start;
     min-height: max(545px, 100svh);
@@ -532,6 +593,11 @@ button:disabled { opacity: .65; cursor: wait }
   .hero-foot .socials, .local { gap: 3px }
   .local :is(span, .city-link) + span { display: none }
 }
+@media (max-width: 400px) {
+  .city-link svg:first-child { display: none }
+  .hero-foot .socials a, .credits .socials a { width: 36px }
+  .brand { gap: 2px }
+}
 @media (max-width: 365px) {
   .hero { padding-block: 78px 74px }
   .hero .button { font-size: 12px; gap: 5px }
@@ -542,6 +608,7 @@ button:disabled { opacity: .65; cursor: wait }
   .role { font-size: 4.4vw }
   .credits { justify-content: space-between; font-size: 12px; gap: 12px 4px }
   .credits .socials a { width: 33px }
+  .city-link { gap: 3px }
 }
 @media (min-width: 701px) and (max-height: 600px) {
   .hero { min-height: 510px; padding-block: 80px }
@@ -552,6 +619,8 @@ button:disabled { opacity: .65; cursor: wait }
 
 @media (max-height: 465px) and (aspect-ratio > 9/10) {
   .masthead { padding-block: 6px }
+  .masthead.is-open nav { font-size: 33px; padding-block: 55px }
+  .masthead.is-open .status { left: auto; right: var(--gutter) }
   .hero { min-height: max(350px, 100svh); padding-block: 57px }
   .hero h1 { font-size: min(8.6vw, 13svh); margin-block: 9px 12px }
   .hero .actions { margin-top: 14px }
@@ -560,11 +629,11 @@ button:disabled { opacity: .65; cursor: wait }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth }
-  .intro > * { animation: arrive .75s cubic-bezier(.16,.84,.28,1) both }
+  .intro > * { animation: arrive .58s cubic-bezier(.16,.84,.28,1) both }
   .intro h1 { animation-delay: .06s }
   .intro .role { animation-delay: .12s }
   .intro .actions { animation-delay: .18s }
-  @keyframes arrive { from { opacity: 0; transform: translateY(20px) } }
+  @keyframes arrive { from { transform: translateY(12px); opacity: .55 } }
   @supports (animation-timeline: view()) {
     main:not(.paused) :is(.showcase, .about .sheet) {
       animation: settle linear both;

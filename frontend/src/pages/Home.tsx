@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Download, Expand, MapPin, Mouse, Pause, Play, X } from 'lucide-react'
 import { Socials } from '../components/Footer'
+import { MusicButton } from '../components/Music'
 import Cover from '../components/Cover'
 import { PROJECTS } from '../projects'
 
@@ -64,7 +65,10 @@ export default function Home({ live, paused, toggle, onTour }: Props) {
   return (
     <main className={paused ? 'paused' : ''}>
       <dialog className="city-view" aria-label="Lalitpur city view" ref={panorama} onClose={() => onTour(false)}>
-        <button className="button" onClick={() => panorama.current?.close()}><X size={17} /> Close</button>
+        <div className="tour-controls">
+          <MusicButton />
+          <button className="button" onClick={() => panorama.current?.close()}><X size={17} /> Close</button>
+        </div>
         <div>
           <h2>Patan, Lalitpur<span>.</span></h2>
           {motion}
@@ -87,7 +91,7 @@ export default function Home({ live, paused, toggle, onTour }: Props) {
             {live ? (
               <button className="city-link" aria-label="Explore Lalitpur in 3D" title="Explore Lalitpur in 3D"
                 onClick={() => { panorama.current?.showModal(); onTour(true) }}>
-                <MapPin size={15} /> Explore Lalitpur <Expand size={14} />
+                <MapPin size={15} /> <span>Explore Lalitpur</span> <Expand size={14} />
               </button>
             ) : <span><MapPin size={15} /> Lalitpur, NP</span>}
             <span className="local-clock"><LocalTime /></span>

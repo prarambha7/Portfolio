@@ -25,6 +25,7 @@ import {
   ShaderMaterial,
   WebGLRenderer,
 } from 'three'
+import type { SceneSettings } from './controller'
 import { buildPatan } from './patan'
 import { pigeons } from './pigeons'
 import * as shaders from './shaders'
@@ -59,7 +60,8 @@ function grain() {
           weight * lerp(lerp(at(x0, y0), at(x0 + 1, y0), fx), lerp(at(x0, y0 + 1), at(x0 + 1, y0 + 1), fx), fy)
       }
     }
-    for (let i = 0; i < total.length; i++) data[i * 4 + channel] = clamp((total[i] / sum - 0.5) * 1.9 + 0.5, 0, 1) * 255
+    for (let i = 0; i < total.length; i++)
+      data[i * 4 + channel] = clamp((total[i] / sum - 0.5) * 1.9 + 0.5, 0, 1) * 255
   }
   const texture = new DataTexture(data, size, size, RGBAFormat)
   texture.wrapS = texture.wrapT = RepeatWrapping
@@ -68,12 +70,6 @@ function grain() {
   texture.generateMipmaps = true
   texture.needsUpdate = true
   return texture
-}
-
-export interface Lalitpur {
-  /** Look again at the page's `data-view` elements, after a route change. */
-  refresh: () => void
-  configure: (paused: boolean, tour: boolean) => void
 }
 
 // The square is static. Render depth once from the sun and once from high
@@ -96,6 +92,8 @@ function createCity(noise: DataTexture, size: number) {
     grain: { value: noise },
     time: { value: 0 },
     dusk: { value: 0 },
+    daylight: { value: 0 },
+    moonlight: { value: 0 },
     walkTime: { value: 0 },
     scale: { value: 1 },
     pointer: { value: new Vector2() },
@@ -114,10 +112,11 @@ function createCity(noise: DataTexture, size: number) {
       uniforms: shared,
       side: BackSide,
       depthWrite: false,
-      depthTest: false,
+      depthTest: true,
     }),
   )
-  sky.renderOrder = -1
+  // Draw the sky last so hidden pixels can skip the cloud and star shaders.
+  sky.renderOrder = 1
   sky.frustumCulled = false
   scene.add(sky)
 
@@ -134,11 +133,6 @@ function createCity(noise: DataTexture, size: number) {
     }
     renderer.setRenderTarget(null)
     geometry.setDrawRange(0, Infinity)
-  }
-  function disposeLights() {
-    depthMaterial.dispose()
-    sun.target.dispose()
-    skyLight.target.dispose()
   }
   scene.add(
     new Mesh(
@@ -174,8 +168,9 @@ function createCity(noise: DataTexture, size: number) {
     )
     sprite.frustumCulled = false
     layer.add(sprite)
+    return sprite
   }
-  lights(scene, lamps)
+  const lanterns = lights(scene, lamps)
   const movingScene = new Scene()
   const rising = []
   for (let i = 1; i <= 21; i++) {
@@ -185,44 +180,52 @@ function createCity(noise: DataTexture, size: number) {
   for (let i = 1; i <= 87; i++) {
     rising.push(((i * 13.719) % 30) - 15, (i * 0.718) % 1, 7 + ((i * 9.49) % 7), -(0.055 + ((i * 1.66) % 0.16)))
   }
-  movingScene.add(pigeons(shared))
+  const flock = pigeons(shared)
+  movingScene.add(flock)
   lights(movingScene, rising)
-  return { scene, movingScene, camera, shared, bakeLights, disposeLights }
+  return { scene, movingScene, camera, shared, bakeLights, flock, lanterns }
 }
 
-export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): Lalitpur {
-  const fast = canvas.getContext('webgl2', { antialias: true, alpha: false, failIfMajorPerformanceCaveat: true })
-  const context = fast || canvas.getContext('webgl2', { antialias: true, alpha: false })
-  if (!context) throw new Error('WebGL 2 is unavailable')
+export function mountLalitpur(
+  canvas: OffscreenCanvas | HTMLCanvasElement,
+  settings: SceneSettings,
+  onCache?: () => void,
+) {
+  const options = { antialias: true, alpha: false }
+  const preferred = canvas.getContext('webgl2', { ...options, failIfMajorPerformanceCaveat: true })
+  // The cached city already has multisampling. Avoid a second full-screen
+  // multisample resolve on every frame when rendering in software.
+  const context = (preferred || canvas.getContext('webgl2', { alpha: false })) as WebGL2RenderingContext | null
+  if (!context) return
+  let fast = Boolean(preferred)
   const gl = context
   const noise = grain()
-  const { scene, movingScene, camera, shared, bakeLights, disposeLights } = createCity(
+  const { scene, movingScene, camera, shared, bakeLights, flock, lanterns } = createCity(
     noise,
-    fast && canvas.clientWidth > 760 ? 1536 : 1024,
+    fast && settings.width > 760 ? 1536 : 1024,
   )
-  const renderer = new WebGLRenderer({ canvas, context: gl, antialias: true })
-  const layers = [scene, movingScene]
+  const renderer = new WebGLRenderer({ canvas, context: gl, antialias: fast })
+
   const still = new Scene()
   let cache: WebGLRenderTarget | undefined
   let cachedPose: number[] | undefined
   let time = 0
-  let stops: { element: HTMLElement; view: View }[] = []
+
   renderer.autoClear = false
   renderer.outputColorSpace = LinearSRGBColorSpace
   bakeLights(renderer)
-  let paused = false
-  let tour = false
+  let { paused, tour, pointer } = settings
   let start = 0
-  let now: number[] | null = null
+  let now: number[]
+  let destination: number[]
+  let lens = 0
   let animation = 0
   let previous = 0
-  let sway = [0, 0]
-  const pointer = [0, 0]
+  const sway = [0, 0]
   let quality = 1
-  const pending: WebGLSync[] = []
+  let pending: WebGLSync | null = null
   let slow = 16
   let moving = 0
-  let override: number[] | null = null
 
   /** Position, target, dusk and field of view as plain numbers, so they can be blended. */
   function pose(view: View) {
@@ -239,9 +242,9 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
     return [...view.from, ...look, view.dusk, portrait ? (view.tall ?? 50) : (view.wide ?? 42)]
   }
 
-  function goal() {
-    if (override) return override
-    if (tour) {
+  function viewpoint() {
+    if (settings.override) return [...settings.override]
+    if (tour && fast) {
       const phase = (time - start) * 0.14
       const portrait = camera.aspect <= 0.9
       return [
@@ -255,24 +258,40 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
         portrait ? 61 : 46,
       ]
     }
-    if (!stops.length) return pose(VIEWS.sunset)
-    const middle = canvas.clientHeight / 2
-    const centers = stops.map(({ element }) => {
-      const box = element.getBoundingClientRect()
-      return box.top + box.height / 2
-    })
-    centers[0] = Math.max(centers[0], middle - window.scrollY)
-    let i = 0
-    while (i < centers.length - 1 && centers[i + 1] <= middle) i++
-    const here = pose(stops[i].view)
-    if (i === stops.length - 1 || centers[i] > middle) return here
-    const next = pose(stops[i + 1].view)
-    const t = clamp((middle - centers[i]) / (centers[i + 1] - centers[i]), 0, 1)
-    return here.map((value, k) => lerp(value, next[k], t))
+    const here = pose(VIEWS[settings.from])
+    if (!settings.progress) return here
+    const next = pose(VIEWS[settings.to])
+    return here.map((value, k) => lerp(value, next[k], settings.progress))
+  }
+
+  function goal() {
+    const target = viewpoint()
+    const day = settings.theme === 'day'
+    const night = settings.theme === 'night'
+    // Sunset follows the original scroll-driven clock. The two fixed palettes
+    // keep their light source while the camera travels between buildings.
+    if (day) target[6] = 0
+    if (night) target[6] = 0.9 + target[6] * 0.1
+    return [...target, day ? 1 : 0, night ? 1 : 0]
+  }
+
+  // A fixed eye can pan across a wider, cached frustum without re-shading the
+  // entire square. The birds and lanterns use the same off-axis projection.
+  function showCachedCity(target: WebGLRenderTarget) {
+    const phase = (time - start) * 0.24
+    const crop = lens * (0.205 + 0.045 * Math.sin(phase * 0.8))
+    const x = crop * (0.56 + 0.4 * Math.sin(phase))
+    const y = crop * (0.55 - 0.3 * Math.cos(phase * 0.7))
+    const span = 1 - crop
+    target.texture.repeat.set(span, span)
+    target.texture.offset.set(x, y)
+    const aspect = camera.aspect
+    camera.setViewOffset(aspect, 1, x * aspect, crop - y, span * aspect, span)
+    shared.scale.value = canvas.height / span
+    renderer.render(still, camera)
   }
 
   function draw() {
-    if (!now) return
     shared.time.value = time
     shared.walkTime.value = fast ? time : 0
     shared.pointer.value.set(sway[0], -sway[1])
@@ -280,6 +299,10 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
     const redraw = !cache || !cachedPose || cachedPose.some((v, i) => Math.abs(v - pose[i]) > 0.02)
     renderer.clear()
     if (redraw) {
+      if (cache) {
+        camera.clearViewOffset()
+        shared.scale.value = canvas.height
+      }
       // The sideways motion reveals the gaps between the temples and the houses.
       camera.position.set(pose[0], pose[1], pose[2])
       if (fast) {
@@ -288,6 +311,10 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
       }
       camera.lookAt(pose[3], pose[4] + (fast ? Math.sin(time * 0.31) * 0.095 : 0), pose[5])
       shared.dusk.value = pose[6]
+      shared.daylight.value = pose[8]
+      shared.moonlight.value = pose[9]
+      flock.visible = pose[6] < 0.79
+      lanterns.visible = pose[8] < 0.999
       if (Math.abs(camera.fov - pose[7]) > 0.001) {
         camera.fov = pose[7]
         camera.updateProjectionMatrix()
@@ -302,54 +329,81 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
         cachedPose = pose
       }
     }
-    if (cache) renderer.render(still, camera)
+    if (cache) showCachedCity(cache)
     renderer.render(movingScene, camera)
   }
 
   function frame(stamp: number) {
+    animation = 0
+    if (!settings.visible || gl.isContextLost()) return
     if (!paused) animation = requestAnimationFrame(frame)
     const wait = stamp - previous
-    // Drifting lanterns don't need every frame; moving the camera does.
-    if (!paused && stamp > moving && wait < 30) return
+    // Up to 60 fps during camera moves, 30 fps for ambient motion.
+    const active = tour || stamp < moving
+    if (!paused && wait < (active ? 15 : 30)) return
     // Let a busy GPU catch up, or the queued frames would freeze the whole page.
-    while (pending.length && gl.clientWaitSync(pending[0], 0, 0) !== gl.TIMEOUT_EXPIRED) gl.deleteSync(pending.shift()!)
-    if (!paused && pending.length > 0) return
+    if (pending) {
+      if (gl.clientWaitSync(pending, 0, 0) === gl.TIMEOUT_EXPIRED) {
+        if (!animation) animation = requestAnimationFrame(frame)
+        return
+      }
+      gl.deleteSync(pending)
+    }
     previous = stamp
     const dt = clamp(wait / 1000, 0, 0.16)
     if (!paused) time += dt
-    const target = goal()
-    now ??= [...target]
+    const target = tour && fast ? goal() : destination
     let change = 0
-    const ease = paused || !fast ? 1 : 1 - Math.exp(-5.3 * dt)
-    now = now.map((value, i) => {
-      change = Math.max(change, Math.abs(target[i] - value))
-      return value + (target[i] - value) * ease
-    })
-    if (!paused) sway = sway.map((value, i) => value + (pointer[i] - value) * (1 - Math.exp(-2.5 * dt)))
-    if ((!tour && change > 0.004) || Math.hypot(pointer[0] - sway[0], pointer[1] - sway[1]) > 0.03) moving = stamp + 200
+    if (fast) {
+      const ease = paused ? 1 : 1 - Math.exp(-5.3 * dt)
+      for (let i = 0; i < now.length; i++) {
+        const delta = target[i] - now[i]
+        change = Math.max(change, Math.abs(delta))
+        now[i] += delta * ease
+      }
+    } else {
+      now = target
+      lens = lerp(lens, tour ? 1 : 0, paused ? 1 : 1 - Math.exp(-3.2 * dt))
+    }
+    if (!paused) {
+      const follow = 1 - Math.exp(-2.5 * dt)
+      sway[0] = lerp(sway[0], pointer[0], follow)
+      sway[1] = lerp(sway[1], pointer[1], follow)
+    }
+    if ((!tour && change > 0.004) || Math.hypot(pointer[0] - sway[0], pointer[1] - sway[1]) > 0.03)
+      moving = stamp + 200
     // Resize before drawing. Changing the drawing buffer clears the previous frame.
-    if (!paused && (stamp < moving || wait > 65)) slow = slow * 0.92 + Math.min(100, wait) * 0.08
-    if (slow > 42 && quality > (fast ? 0.7 : 0.9)) {
-      quality *= 0.84
-      slow = 16
-      fit()
+    if (!paused && fast && wait < 250) {
+      // Don't count the deliberate 30 fps cap against the camera's frame budget.
+      const sample = active ? wait : Math.max(16, wait - 17)
+      slow = lerp(slow, Math.min(100, sample), 0.07)
+      if (slow > 32 && quality > 0.71) {
+        quality = Math.max(0.7, quality * 0.84)
+        slow = 16
+        fit()
+      } else if (slow > 57 && quality <= 0.71) {
+        // Some phones expose hardware WebGL but cannot sustain the full scene.
+        fast = false
+        destination = goal()
+        fit()
+      }
     }
     draw()
-    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-    if (fence) pending.push(fence)
+    pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     gl.flush()
   }
 
   function fit() {
-    const { clientWidth: width, clientHeight: height } = canvas
-    const cap = Math.sqrt((fast ? 2.1e6 : 1.15e6) / Math.max(1, width * height))
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, cap) * quality)
-    renderer.setSize(width, height, false)
+    const { width, height, dpr } = settings
+    const cap = Math.sqrt((fast ? 1.8e6 : 0.85e6) / Math.max(1, width * height))
+    const ratio = Math.min(dpr, 2, cap) * quality
+    renderer.setDrawingBufferSize(width, height, ratio)
     camera.aspect = width / Math.max(1, height)
     camera.updateProjectionMatrix()
     shared.scale.value = height * renderer.getPixelRatio()
     shared.portrait.value = camera.aspect <= 0.9 ? 1 : 0
     if (!fast) {
+      if (!cache) onCache?.()
       cache?.dispose()
       cache = new WebGLRenderTarget(canvas.width, canvas.height, { samples: 2 })
       still.background = cache.texture
@@ -360,97 +414,36 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
   function resume() {
     cancelAnimationFrame(animation)
     previous = performance.now()
-    if (!document.hidden) animation = requestAnimationFrame(frame)
+    if (settings.visible) animation = requestAnimationFrame(frame)
   }
 
-  function configure(value: boolean, panorama: boolean) {
-    if (panorama && !tour) start = time
-    tour = panorama
-    paused = value
+  canvas.addEventListener('webglcontextrestored', () => {
+    pending = null
+    cachedPose = undefined
+    bakeLights(renderer)
     resume()
-  }
-
-  function refresh() {
-    stops = [...document.querySelectorAll<HTMLElement>('[data-view]')].map((element) => ({
-      element,
-      view: VIEWS[element.dataset.view!],
-    }))
-    if (paused) resume()
-    moving = performance.now() + 400
-  }
-
-  let width = canvas.clientWidth,
-    height = canvas.clientHeight
-  const size = new ResizeObserver(() => {
-    if (width === canvas.clientWidth && height === canvas.clientHeight) return
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    fit()
-    now = goal()
-    draw()
   })
-  size.observe(canvas)
-  canvas.addEventListener(
-    'webglcontextrestored',
-    () => {
-      cachedPose = undefined
-      bakeLights(renderer)
-      resume()
-    },
-    { signal },
-  )
-  document.addEventListener('visibilitychange', resume, { signal })
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (paused) resume()
-    },
-    { signal, passive: true },
-  )
-  window.addEventListener(
-    'pointermove',
-    (event) => {
-      if (event.pointerType !== 'mouse' || paused) return
-      pointer[0] = (event.clientX / window.innerWidth) * 2 - 1
-      pointer[1] = (event.clientY / window.innerHeight) * 2 - 1
-    },
-    { signal, passive: true },
-  )
-
-  signal.addEventListener(
-    'abort',
-    () => {
-      cancelAnimationFrame(animation)
-      size.disconnect()
-      for (const fence of pending) gl.deleteSync(fence)
-      for (const layer of layers)
-        layer.traverse((object) => {
-          if (object instanceof Mesh || object instanceof Points) {
-            object.geometry.dispose()
-            ;(object.material as ShaderMaterial).dispose()
-          }
-        })
-      cache?.dispose()
-      disposeLights()
-      noise.dispose()
-      renderer.dispose()
-    },
-    { once: true },
-  )
-
-  if (import.meta.env.DEV) {
-    // Try a view from the console: lalitpur([x, y, z, lookX, lookY, lookZ, dusk, fov])
-    Object.assign(window, {
-      lalitpur: (view: number[] | null) => {
-        override = view
-        now = view && [...view]
-      },
-    })
-  }
-  refresh()
   fit()
-  now = goal()
+  destination = goal()
+  now = [...destination]
   draw()
   resume()
-  return { refresh, configure }
+
+  return (next: SceneSettings) => {
+    const resized = next.width !== settings.width || next.height !== settings.height || next.dpr !== settings.dpr
+    const changed = next.theme !== settings.theme || next.tour !== tour
+    const scrolling = next.from !== settings.from || next.to !== settings.to || next.progress !== settings.progress
+    const restart = next.paused !== paused || next.visible !== settings.visible
+    const recalculate = changed || resized || scrolling || next.override !== settings.override
+    if (next.tour && !tour) start = time
+    settings = next
+    paused = next.paused
+    tour = next.tour
+    pointer = next.pointer
+    if (resized) fit()
+    if (recalculate) destination = goal()
+    if (resized) now = [...destination]
+    if (changed || scrolling || resized) moving = performance.now() + 320
+    if (restart || (paused && !animation)) resume()
+  }
 }

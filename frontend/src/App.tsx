@@ -1,17 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrowserRouter, Link, Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
+import { MusicProvider } from './components/Music'
 import Footer from './components/Footer'
 import Home from './pages/Home'
 import Projects from './pages/Projects'
 import Contact from './pages/Contact'
 import Backdrop from './scene/Backdrop'
 import { PageMetadata } from './seo'
+import { useTheme } from './theme'
 
 const useBrowserLayoutEffect = import.meta.env.SSR ? useEffect : useLayoutEffect
 
 export function Portfolio() {
   const { pathname, hash, key } = useLocation()
+  const { theme, chooseTheme } = useTheme()
   const [paused, setPaused] = useState(false)
   const [live, setLive] = useState(false)
   const [tour, setTour] = useState(false)
@@ -35,10 +38,10 @@ export function Portfolio() {
   }, [pathname, hash, key])
 
   return (
-    <>
+    <MusicProvider>
       <PageMetadata />
-      <Backdrop paused={paused} tour={tour} live={live} onLive={setLive} />
-      <Navbar />
+      <Backdrop theme={theme} paused={paused} tour={tour} live={live} onLive={setLive} />
+      <Navbar theme={theme} chooseTheme={chooseTheme} />
       <Routes>
         <Route
           path="/"
@@ -68,13 +71,13 @@ export function Portfolio() {
         />
       </Routes>
       <Footer />
-    </>
+    </MusicProvider>
   )
 }
 
 export default function App() {
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       <Portfolio />
     </BrowserRouter>
   )

@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Check, Copy, LoaderCircle, Send } from 'lucide-react'
 import PatanStamp from '../components/PatanStamp'
-import API, { wake } from '../api/axios'
+import WhatsApp from '../components/WhatsApp'
+import { sendContact, wake } from '../api/contact'
 
 const fields = { name: 'Your name', email: 'Email address', message: 'Message' }
 type Field = keyof typeof fields
@@ -67,8 +68,8 @@ export default function Contact() {
     }
     setStatus('loading')
     try {
-      const result = await API.post('/contact', form)
-      setStatus(result.data?.success ? 'success' : 'error')
+      const success = await sendContact(form)
+      setStatus(success ? 'success' : 'error')
     } catch {
       setStatus('error')
     }
@@ -83,6 +84,7 @@ export default function Contact() {
         </h1>
         <p className="lead">Have a project in mind or a role to discuss? I’d love to hear about it.</p>
         <DirectEmail />
+        <WhatsApp showNumber />
       </div>
       <div className="postcard">
         <PatanStamp />

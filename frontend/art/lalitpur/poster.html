@@ -8,12 +8,14 @@
   import { mountLalitpur } from '../../src/scene/lalitpur'
   const canvas = document.querySelector('canvas')
   const image = new Image()
-  const view = location.search.slice(1)
-  canvas.dataset.view = view === 'dusk' ? 'contact' : view || 'sunset'
-  const controller = new AbortController()
-  mountLalitpur(canvas, controller.signal)
-  image.src = canvas.toDataURL('image/webp', .91)
-  controller.abort()
+  const [name, palette = 'sunset'] = location.search.slice(1).split('&')
+  const view = name === 'dusk' ? 'contact' : name || 'sunset'
+  mountLalitpur(canvas, {
+    width: innerWidth, height: innerHeight, dpr: 1,
+    visible: false, paused: true, tour: false, pointer: [0,0],
+    theme: palette, from: view, to: view, progress: 0
+  })
+  image.src = canvas.toDataURL('image/webp', .86)
   image.style.width = '100%'
   canvas.replaceWith(image)
 </script>

@@ -1,0 +1,149 @@
+/* Only the fallback that matches this viewport and palette is requested. */
+.backdrop { --poster: url('/lalitpur/sunset.webp') }
+.backdrop[data-still=dusk] { --poster: url('/lalitpur/dusk.webp') }
+.backdrop[data-still=night], .backdrop.resting { --poster: url('/lalitpur/night.webp') }
+.backdrop.resting canvas.live { opacity: 0 }
+[data-theme=night] .backdrop[data-still=sunset] { --poster: url('/lalitpur/moon.webp') }
+[data-theme=day] .backdrop { --poster: url('/lalitpur/day.webp') }
+[data-theme=day] .backdrop[data-still=dusk] { --poster: url('/lalitpur/morning.webp') }
+[data-theme=day] .night-view { display: none }
+@media (max-aspect-ratio: 9/10) {
+  .backdrop { --poster: url('/lalitpur/sunset-tall.webp') }
+  .backdrop[data-still=dusk] { --poster: url('/lalitpur/dusk-tall.webp') }
+  .backdrop[data-still=night], .backdrop.resting { --poster: url('/lalitpur/night-tall.webp') }
+  [data-theme=night] .backdrop[data-still=sunset] { --poster: url('/lalitpur/moon-tall.webp') }
+  [data-theme=day] .backdrop { --poster: url('/lalitpur/day-tall.webp') }
+  [data-theme=day] .backdrop[data-still=dusk] { --poster: url('/lalitpur/morning-tall.webp') }
+}
+
+/* The selected icon follows the same time of day as the square. */
+.theme-picker {
+  --step: 36px;
+  --thumb: #ff824e;
+  --thumb-ink: #25140f;
+  display: flex;
+  padding: 3px;
+  border-radius: 30px;
+  background: #0b1020a8;
+  border: 1px solid #f3f4ff42;
+  position: relative;
+  z-index: 1;
+  color: #e3e6ee;
+}
+.theme-picker::before {
+  content: '';
+  position: absolute;
+  width: var(--step);
+  height: var(--step);
+  background: var(--thumb);
+  border-radius: 50%;
+  transform: translateX(100%);
+  transition: transform .38s cubic-bezier(.22,.78,.25,1), background-color .32s;
+}
+.theme-picker button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: var(--step);
+  height: var(--step);
+  transition: color .2s;
+}
+.theme-picker svg { transition: transform .3s }
+@media (hover:hover) {
+  .theme-picker button:hover svg { transform: scale(1.13) rotate(-12deg) }
+}
+:root:not([data-theme]) .theme-picker button:nth-child(2),
+[data-theme=day] .theme-picker button:first-child,
+[data-theme=sunset] .theme-picker button:nth-child(2),
+[data-theme=night] .theme-picker button:last-child { color: var(--thumb-ink) }
+[data-theme=night] .theme-picker::before { transform: translateX(200%) }
+[data-theme=day] .theme-picker::before { transform: translateX(0) }
+[data-theme=night] .theme-picker { --thumb: #c0d7ff; --thumb-ink: #081633; background: #0f1b37d9 }
+[data-theme=night] .theme-picker button:last-child svg { fill: currentColor }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root, .theme-picker, .role, .eyebrow, .local, .caption p, .sheet, .entries, .credits, .scroll-cue, .socials {
+    transition: color .26s, background-color .32s, border-color .32s;
+  }
+}
+
+/* Moonlit indigo, with amber to pick up the lamps on the palace. */
+:root[data-theme=night] {
+  --night: #070e21;
+  --panel: #101a31;
+  --snow: #f5f8ff;
+  --dim: #c1cde5;
+  --sun: #ff995d;
+}
+[data-theme=night] .hero::before { background: linear-gradient(90deg,#040b1de8, #07122cc4 25%, #07132a70 42%,transparent 66%) }
+[data-theme=night] .hero::after { background: linear-gradient(#03091966, transparent 24% 75%, #040918ed) }
+[data-theme=night] .masthead.is-scrolled { background: #070e21f2 }
+
+/* Daylight is warm paper, ink and fired brick. */
+:root[data-theme=day] {
+  color-scheme: light;
+  --night: #f8f5ed;
+  --panel: #fffdf8;
+  --snow: #172236;
+  --dim: #3c495c;
+  --line: #28364c32;
+  --sun: #b53912;
+}
+[data-theme=day] .theme-picker {
+  --thumb: #f37333;
+  --thumb-ink: #1f1712;
+  background: #fffcf1b8;
+  color: #34435a;
+  border-color: #313b4b42;
+}
+[data-theme=day] .available::before { background: #108453; box-shadow: 0 0 0 4px #168e601a }
+:root[data-theme=day] .masthead::before { background: linear-gradient(#fff9e9ce, transparent) }
+[data-theme=day] .masthead.is-scrolled { background: #fffaf0f5 }
+[data-theme=day] .masthead nav a { color: #344259 }
+[data-theme=day] .masthead nav a:is(:hover, [aria-current]) { color: #0c192d }
+[data-theme=day] .hero::before { background: linear-gradient(90deg,#fcf7eb, #fdf7eaf5 21%, #fcf6eac4 38%, #fef6e944 54%, transparent 66%) }
+[data-theme=day] .hero::after { background: linear-gradient(#fff9ebb0, transparent 30% 73%, #fcf6ea66 84%, #faf5eafa 100%) }
+[data-theme=day] .role, [data-theme=day] .caption p { color: #374358 }
+[data-theme=day] .scroll-cue { color: #202e42 }
+[data-theme=day] .local :is(span, .city-link) + span::before { background: #17223657 }
+[data-theme=day] :is(.motion,.direct button) { border-color: #1722366b; background: #fffcf4b8 }
+[data-theme=day] :is(.button:not(.primary),.filters button:not([aria-pressed=true])) { background-color: #fffdf5b3; border-color: #28364e80 }
+[data-theme=day] .primary { background: #c54115; border-color: #c54115; color: white }
+[data-theme=day] .city-view { background: linear-gradient(#fcf7eb6b, transparent 23% 74%, #fcf7ebf5) }
+[data-theme=day] .work { background: linear-gradient(#faf5eafa, #faf5eae8 50%, #faf5eacc) }
+[data-theme=day] .showcase .cover { box-shadow: 0 16px 42px -16px #3723134a }
+[data-theme=day] .about { background: linear-gradient(#faf5eacc, transparent) }
+[data-theme=day] .sheet, [data-theme=day] .entries { box-shadow: 0 24px 68px -22px #2420313d, inset 0 0 0 1px var(--line) }
+[data-theme=day] .portrait img { filter: saturate(.9) }
+[data-theme=day] .archive { background: linear-gradient(90deg,#fcf8f0f7, #fdf7ebda 37%, transparent 73%) }
+[data-theme=day] .closing::before, [data-theme=day] .page.contact { background: linear-gradient(90deg,#fcf8f0fa, #fdf7ebdb 36%, transparent 70%) }
+[data-theme=day] .missing { background-color: #faf5ebcf }
+[data-theme=day] .credits { background: #faf7f0f5 }
+[data-theme=day] .invitation .lead, [data-theme=day] .direct a { text-shadow: none; color: var(--snow) }
+[data-theme=day] .direct :is(button:hover,a:hover,span) { color: var(--sun) }
+[data-theme=day] .postcard { box-shadow: 0 25px 74px -10px #38201366, 0 1px 5px #2f27192e; --paper: #fffbf3 }
+@media (hover:hover) {
+  [data-theme=day] .button:hover, [data-theme=day] .button:not(.primary):hover {
+    background-color: var(--snow);
+    border-color: var(--snow);
+    color: var(--night);
+  }
+}
+@media (max-width: 960px) {
+  [data-theme=day] .page.contact { background: linear-gradient(#fff9eef5 120px, #fff8ecde 358px, #fff8ec22 78%) }
+  [data-theme=day] .archive { background: linear-gradient(#fdf8efef, #fcf7eaba) }
+}
+@media (max-width: 760px) {
+  [data-theme=day] .section-title .button:not(.primary) { background-color: transparent; color: var(--snow) }
+  [data-theme=day] .closing::before { background: linear-gradient(#fcf7ebf2, #fcf7ebe8 55%, transparent 95%) }
+}
+@media (max-aspect-ratio: 9/10) {
+  [data-theme=night] .hero::before { background: linear-gradient(#040a1cce, #07132c86 32%, transparent 62%) }
+  [data-theme=night] .hero::after { background: linear-gradient(transparent 75%, #050918f0) }
+  [data-theme=day] .hero::before { background: linear-gradient(#fcf8eff5, #fff9ecdb 33%, #fff7eabb 45%, transparent 63%) }
+  [data-theme=day] .hero::after { background: linear-gradient(transparent 78%, #fcf7ebf5) }
+}
+@media (max-height: 480px) {
+  .theme-picker { --step: 31px }
+}

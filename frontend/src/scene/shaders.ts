@@ -10,7 +10,7 @@ export const sky = {
   fragmentShader: /* glsl */ `
     varying vec3 ray;
     uniform sampler2D grain;
-    uniform float time, dusk, portrait;
+    uniform float time, dusk, portrait, daylight, moonlight;
     float hash(vec2 p){
       vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
       q+=dot(q,q.yzx+33.33);
@@ -56,6 +56,34 @@ export const sky = {
       color+=vec3(.85,.47,.161)*exp(-radius*11.)*(1.-night);
       float disc=1.-smoothstep(.033,.0345,radius);
       color=mix(color,vec3(1.,.968,.802),disc*(1.-.21*cloud)*(1.-smoothstep(.16,.44,dusk)));
+      // Rim-lit clouds and clear, blue morning light above the valley.
+      if(daylight>.001){
+        float elevation=max(0.,y-portrait*.036);
+        vec3 morning=mix(vec3(1.,.877,.689),vec3(.32,.653,.893),smoothstep(.018,.286,elevation));
+        morning=mix(morning,vec3(.162,.449,.78),smoothstep(.27,.79,elevation));
+        float puff=smoothstep(.39,.688,.56*broad+.36*thin+.08*fine)*smoothstep(.03,.15,y);
+        morning=mix(morning,vec3(.989,.963,.915),.71*puff);
+        morning+=vec3(.099,.078,.074)*(cirrus-.36);
+        morning+=vec3(.116,.058,.019)*halo;
+        morning=mix(morning,vec3(1.,.84,.53),.65*exp(-radius*9.));
+        morning=mix(morning,vec3(1.,.99,.89),disc);
+        color=mix(color,morning,daylight);
+      }
+      if(moonlight>.001){
+        // A cool aureole and mottled lunar surface, softened by drifting cloud.
+        vec2 delta=q-vec2(-.002,.225+portrait*.041);
+        delta.x*=cos(q.y);
+        float r=length(delta);
+        vec2 uv=delta*9.+.5;
+        float maria=texture2D(grain,uv*.57).r*.67+texture2D(grain,uv*.92).g*.33;
+        float shadow=smoothstep(.49,.69,maria);
+        vec3 pearl=vec3(.992,.979,.868)-vec3(.176,.158,.108)*shadow;
+        vec3 glow=vec3(.21,.386,.62)*exp(-r*6.)+vec3(.46,.42,.306)*exp(-r*25.);
+        glow+=vec3(.13,.15,.19)*edge*exp(-r*4.);
+        vec3 twilight=color+glow+vec3(.064,.05,.09)*exp(-y*5.);
+        twilight=mix(twilight,pearl,(1.-smoothstep(.031,.0324,r))*(1.-.125*cloud));
+        color=mix(color,twilight,moonlight);
+      }
       // Distant, hazy valley slopes silhouetted beyond the dense city roofs.
       for(int k=0;k<3;k++){
         float layer=float(k);
@@ -66,8 +94,10 @@ export const sky = {
         float valley=smoothstep(.0,.078,ridge-q.y);
         float ridgeLight=texture2D(grain,vec2(3.*q.x+.8*q.y,.18*layer+q.y)).r;
         hills+=vec3(.18,.106,.053)*(valley+.58*ridgeLight)*(1.-night);
+        hills=mix(hills,vec3(.224,.433,.51)+.11*ridgeLight+.14*valley,daylight);
         color=mix(color,hills,(.19+.087*layer)*(1.-smoothstep(ridge-.001,ridge+.001,q.y)));
       }
+      if(night>.001) {
       // A band of dust and pinpoints, fading out above the city's haze.
       float band=exp(-abs(q.y-.12-.5*q.x)*6.);
       float dust=texture2D(grain,q*.64+vec2(.32,.25)).r;
@@ -80,6 +110,7 @@ export const sky = {
       float crosswise=trail.y-trail.x*.58;
       float meteor=step(0.,lengthwise)*exp(-lengthwise*15.-abs(crosswise)*920.);
       color+=vec3(.68,.82,1.)*meteor*night*smoothstep(.0,.038,phase)*(1.-smoothstep(.092,.17,phase));
+      }
       color+=(hash(gl_FragCoord.xy)-.5)*.007;
       gl_FragColor=vec4(color,1.);
     }`,
@@ -124,7 +155,7 @@ export const city = {
       gl_Position=clip;
     }`,
   fragmentShader: /* glsl */ `
-    uniform float time,dusk;
+    uniform float time,dusk,daylight,moonlight;
     uniform vec2 pointer;
     uniform sampler2D grain,sunMap,ambientMap;
     varying vec3 pigment,point,tile,sunUV,skyUV;
@@ -162,7 +193,8 @@ export const city = {
       float top=clamp(normal.y,0.,1.);
       float side=max(0.,dot(normal,normalize(vec3(-.74,.5,.38))));
       float exposure=1.-.58*occlusion(ambientMap,skyUV,.00195);
-      float direct=max(dot(normal,sunlight),0.)*(1.-occlusion(sunMap,sunUV,.00095));
+      float direct=0.;
+      if(sunset>.001) direct=max(dot(normal,sunlight),0.)*(1.-occlusion(sunMap,sunUV,.00095));
       float fresnel=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
       vec2 surface=vec2(point.x+point.z*.81,point.y-point.z*.54);
       vec2 stain=texture2D(grain,surface*.083).rg;
@@ -238,23 +270,28 @@ export const city = {
       vec3 fill=ambient*(.43+.57*top+.52*side)*exposure;
       vec3 bounce=mix(vec3(.047,.028,.019),vec3(.115,.064,.03),day)*(1.-top);
       vec3 key=vec3(1.24,.747,.365)*direct*sunset;
+      fill=mix(fill,vec3(.91,.957,1.063)*(.58+.41*top+.38*side)*exposure,daylight);
+      bounce=mix(bounce,vec3(.19,.134,.098)*(1.-top),daylight);
+      key=mix(key,vec3(1.15,1.03,.88)*direct,daylight);
       vec3 col=paint*detail*(fill+bounce+key);
+      col+=vec3(.064,.107,.187)*exposure*(.21+.61*top+.41*side)*moonlight;
       if(kind==8.) {
         // Reflections from lamps at the foot of the two rows of buildings.
         float pools=exp(-abs(point.x-1.7)*.61-abs(sin(point.z*.63))*3.);
-        col+=vec3(.24,.106,.032)*pools*(.36+.64*dusk);
+        col+=vec3(.24,.106,.032)*pools*(.36+.64*dusk)*(1.-daylight);
       }
       if(kind==9.)col+=vec3(.097,.076,.044)*exposure*age*(.34+.66*day);
       col+=vec3(1.,.64,.26)*specular*(.16+.84*sunset)*exposure;
-      col+=vec3(.36,.182,.085)*fresnel*sunset*exposure;
+      col+=vec3(.36,.182,.085)*fresnel*sunset*exposure*(1.-.52*daylight);
       col+=vec3(.079,.102,.18)*(1.-day)*exposure*(.36+.69*top+.22*side);
       vec2 delta=clip.xy/clip.w-pointer;
       float nearby=exp(-9.*dot(delta,delta));
       if(kind==5.){
         vec2 inset=abs(uv-.5);
         vec2 spill=max(vec2(0.),inset-.08);
-        col+=pigment*exp(-4.*dot(spill,spill))*(.061+.116*dusk);
+        col+=pigment*exp(-4.*dot(spill,spill))*(.061+.116*dusk)*(1.-daylight);
       }
+      lamp*=1.-daylight;
       col+=lamp*(.71+.42*dusk+nearby*.48)*(.93+.07*sin(time*1.22+floor(point.x*2.)*3.17));
       col+=vec3(.077,.032,.013)*nearby*side*exposure;
       // The last of the sunlight glances off worn tile edges and copper ridges.
@@ -264,6 +301,7 @@ export const city = {
       float haze=1.-exp(-max(dist-29.,0.)*(.017+.014*sunset));
       vec3 fog=mix(vec3(.192,.178,.315),vec3(.454,.268,.35),smoothstep(35.,115.,dist));
       vec3 amber=mix(vec3(.62,.346,.284),vec3(.99,.627,.412),smoothstep(25.,86.,dist));
+      amber=mix(amber,mix(vec3(.56,.677,.731),vec3(.972,.868,.737),smoothstep(29.,89.,dist)),daylight);
       col=mix(col,mix(fog,amber,sunset),haze*(1.-.44*lamp.r));
       col+=(rand(gl_FragCoord.xy)-.5)*.012;
       gl_FragColor=vec4(col,1.);
@@ -272,7 +310,7 @@ export const city = {
 
 export const lights = {
   vertexShader: /* glsl */ `
-    uniform float time,scale,dusk;
+    uniform float time,scale,dusk,daylight;
     uniform vec2 pointer;
     attribute float radius;
     varying float intensity, lantern, mote;
@@ -293,6 +331,7 @@ export const lights = {
       vec2 delta=gl_Position.xy/gl_Position.w-pointer;
       intensity*=(.72+.28*dusk)+.54*exp(-6.*dot(delta,delta));
       intensity*=mix(1.,.26+.74*dusk,lantern*(1.-mote));
+      intensity*=1.-daylight*(1.-.12*mote);
       gl_PointSize=clamp(abs(radius)*scale/max(-v.z,1.),2.,230.);
     }`,
   fragmentShader: /* glsl */ `

@@ -4,12 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#060912" />
+    <script>
+      // Apply the saved palette before the first paint, including on direct visits.
+      (() => {
+        let theme = 'sunset'
+        try {
+          const saved = localStorage.getItem('patan-theme')
+          if (['day', 'sunset', 'night'].includes(saved)) theme = saved
+        } catch {}
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
     <link rel="icon" type="image/svg+xml" href="/pk.svg" />
     <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" crossorigin />
     <title data-page>Prarambha Khadka | Full-Stack Developer in Nepal</title>
     <noscript>
       <style>
-        #root :is(.menu, .filters, .direct button, .postcard, .local-clock) { display: none }
+        #root :is(.theme-picker, .music, .menu, .filters, .direct button, .postcard, .local-clock) { display: none }
         .archive-head .count { margin-top: 18px }
         .masthead { background: #060912ed }
         @media (max-width: 760px) {

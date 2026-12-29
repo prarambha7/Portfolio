@@ -1,4 +1,5 @@
 import { SOCIAL_LINKS } from './socials'
+import WhatsApp from './WhatsApp'
 
 export function Socials() {
   return (
@@ -8,6 +9,7 @@ export function Socials() {
           <Icon width={20} height={20} />
         </a>
       ))}
+      <WhatsApp />
     </div>
   )
 }
