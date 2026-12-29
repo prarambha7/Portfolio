@@ -4,6 +4,10 @@ import {
   BufferGeometry,
   DataTexture,
   DoubleSide,
+  DepthTexture,
+  Matrix4,
+  MeshDepthMaterial,
+  OrthographicCamera,
   Float32BufferAttribute,
   WebGLRenderTarget,
   Vector2,
@@ -72,14 +76,34 @@ export interface Lalitpur {
   configure: (paused: boolean, tour: boolean) => void
 }
 
-function createCity(noise: DataTexture) {
+// The square is static. Render depth once from the sun and once from high
+// above the roofs so the overhangs also shade the galleries in diffuse light.
+function lightMap(size: number, x: number, y: number, z: number) {
+  const light = new OrthographicCamera(-24, 24, 24, -24, 1, 126)
+  light.position.set(x, y + 7, z - 5)
+  light.lookAt(0, 7, -5)
+  light.updateMatrixWorld()
+  const transform = new Matrix4().multiplyMatrices(light.projectionMatrix, light.matrixWorldInverse)
+  const depthTexture = new DepthTexture(size, size)
+  const target = new WebGLRenderTarget(size, size, { depthTexture })
+  return { light, transform, depthTexture, target }
+}
+
+function createCity(noise: DataTexture, size: number) {
+  const sun = lightMap(size, -4, 14, -58)
+  const skyLight = lightMap(size, -7, 60, 4)
   const shared = {
     grain: { value: noise },
     time: { value: 0 },
     dusk: { value: 0 },
+    walkTime: { value: 0 },
     scale: { value: 1 },
     pointer: { value: new Vector2() },
     portrait: { value: 0 },
+    sunMap: { value: sun.depthTexture },
+    sunMatrix: { value: sun.transform },
+    ambientMap: { value: skyLight.depthTexture },
+    ambientMatrix: { value: skyLight.transform },
   }
   const scene = new Scene()
   const camera = new PerspectiveCamera(42, 1, 0.1, 190)
@@ -97,7 +121,25 @@ function createCity(noise: DataTexture) {
   sky.frustumCulled = false
   scene.add(sky)
 
-  const { geometry, lamps } = buildPatan()
+  const { geometry, lamps, staticCount } = buildPatan()
+  const depthScene = new Scene()
+  const depthMaterial = new MeshDepthMaterial({ side: DoubleSide })
+  depthScene.add(new Mesh(geometry, depthMaterial))
+  function bakeLights(renderer: WebGLRenderer) {
+    geometry.setDrawRange(0, staticCount)
+    for (const { light, target } of [sun, skyLight]) {
+      renderer.setRenderTarget(target)
+      renderer.clear()
+      renderer.render(depthScene, light)
+    }
+    renderer.setRenderTarget(null)
+    geometry.setDrawRange(0, Infinity)
+  }
+  function disposeLights() {
+    depthMaterial.dispose()
+    sun.target.dispose()
+    skyLight.target.dispose()
+  }
   scene.add(
     new Mesh(
       geometry,
@@ -136,16 +178,16 @@ function createCity(noise: DataTexture) {
   lights(scene, lamps)
   const movingScene = new Scene()
   const rising = []
-  for (let i = 1; i <= 29; i++) {
+  for (let i = 1; i <= 21; i++) {
     rising.push(((i * 17.713) % 56) - 28, (i * 0.618) % 1, 4 - ((i * 7.721) % 34), -(0.9 + ((i * 1.66) % 1.85)))
   }
   // Dust catches the last sunlight between the camera and the nearest roofs.
-  for (let i = 1; i <= 136; i++) {
-    rising.push(((i * 13.719) % 30) - 15, (i * 0.718) % 1, 4 + ((i * 9.49) % 8), -(0.055 + ((i * 1.66) % 0.16)))
+  for (let i = 1; i <= 87; i++) {
+    rising.push(((i * 13.719) % 30) - 15, (i * 0.718) % 1, 7 + ((i * 9.49) % 7), -(0.055 + ((i * 1.66) % 0.16)))
   }
   movingScene.add(pigeons(shared))
   lights(movingScene, rising)
-  return { scene, movingScene, camera, shared }
+  return { scene, movingScene, camera, shared, bakeLights, disposeLights }
 }
 
 export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): Lalitpur {
@@ -154,7 +196,10 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
   if (!context) throw new Error('WebGL 2 is unavailable')
   const gl = context
   const noise = grain()
-  const { scene, movingScene, camera, shared } = createCity(noise)
+  const { scene, movingScene, camera, shared, bakeLights, disposeLights } = createCity(
+    noise,
+    fast && canvas.clientWidth > 760 ? 1536 : 1024,
+  )
   const renderer = new WebGLRenderer({ canvas, context: gl, antialias: true })
   const layers = [scene, movingScene]
   const still = new Scene()
@@ -164,6 +209,7 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
   let stops: { element: HTMLElement; view: View }[] = []
   renderer.autoClear = false
   renderer.outputColorSpace = LinearSRGBColorSpace
+  bakeLights(renderer)
   let paused = false
   let tour = false
   let start = 0
@@ -199,14 +245,14 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
       const phase = (time - start) * 0.14
       const portrait = camera.aspect <= 0.9
       return [
-        8.8 * Math.sin(phase),
-        10 + 2 * Math.sin(phase * 2),
-        23 + 4 * Math.cos(phase),
-        0.5,
-        9.2 + 0.8 * Math.cos(phase),
-        -2,
+        -6 * Math.sin(phase),
+        12.6 - 2.4 * Math.cos(phase * 2),
+        24 + 6 * Math.cos(phase),
+        1.4 * Math.sin(phase),
+        8.7 + 1.2 * Math.cos(phase),
+        -4,
         0.5 - 0.5 * Math.cos(phase),
-        portrait ? 57 : 42,
+        portrait ? 61 : 46,
       ]
     }
     if (!stops.length) return pose(VIEWS.sunset)
@@ -228,6 +274,7 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
   function draw() {
     if (!now) return
     shared.time.value = time
+    shared.walkTime.value = fast ? time : 0
     shared.pointer.value.set(sway[0], -sway[1])
     const pose = now
     const redraw = !cache || !cachedPose || cachedPose.some((v, i) => Math.abs(v - pose[i]) > 0.02)
@@ -347,6 +394,7 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
     'webglcontextrestored',
     () => {
       cachedPose = undefined
+      bakeLights(renderer)
       resume()
     },
     { signal },
@@ -383,6 +431,7 @@ export function mountLalitpur(canvas: HTMLCanvasElement, signal: AbortSignal): L
           }
         })
       cache?.dispose()
+      disposeLights()
       noise.dispose()
       renderer.dispose()
     },

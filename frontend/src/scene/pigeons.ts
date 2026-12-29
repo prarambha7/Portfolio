@@ -82,11 +82,13 @@ export function pigeons(uniforms: Record<string, IUniform>) {
         float farGroup=flight.z;
         float phase=flight.x+time*mix(.26,-.184,farGroup)+.038*sin(time*1.8+seed);
         vec2 radius=vec2(11.6,8.9)+vec2(cos(seed*2.),sin(seed))*.96;
-        vec2 center=mix(vec2(-1.6,-11.5),vec2(-15.,-19.),farGroup);
+        vec2 center=mix(vec2(4.6,-3.4),vec2(-6.,-13.),farGroup);
         vec2 path=center+radius*vec2(sin(phase),cos(phase));
         vec2 forward=normalize(radius*vec2(cos(phase),-sin(phase)))*(1.-2.*farGroup);
-        float altitude=15.6+sin(seed*2.7+phase)*.67+.52*cos(phase*3.+seed*.35)+farGroup*1.1;
+        float altitude=16.1+sin(seed*2.7+phase)*.67+.52*cos(phase*3.+seed*.35)+farGroup*1.1;
 
+        vec2 tower=path-vec2(6.48,-2.);
+        altitude+=2.1*exp(-.041*dot(tower,tower));
         // Alternate a run of wing beats with a glide. The outer feathers lag the wrist.
         float beat=time*(20.+sin(seed)*2.1)+seed*3.7;
         float activeStroke=smoothstep(-.68,.04,sin(time*2.2+seed));

@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { Lalitpur } from './lalitpur'
 
 const calm = '(prefers-reduced-motion: reduce)'
+
+function subscribeToMotion(update: () => void) {
+  const query = window.matchMedia(calm)
+  query.addEventListener('change', update)
+  return () => query.removeEventListener('change', update)
+}
 
 interface Props {
   paused: boolean
@@ -15,14 +21,7 @@ export default function Backdrop({ paused, tour, live, onLive }: Props) {
   const { pathname } = useLocation()
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<Lalitpur>()
-  const [reduced, setReduced] = useState(() => window.matchMedia(calm).matches)
-
-  useEffect(() => {
-    const query = window.matchMedia(calm)
-    const update = () => setReduced(query.matches)
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
+  const reduced = useSyncExternalStore(subscribeToMotion, () => window.matchMedia(calm).matches, () => true)
 
   useEffect(() => {
     if (reduced) return
@@ -56,7 +55,7 @@ export default function Backdrop({ paused, tour, live, onLive }: Props) {
     scene.current?.configure(paused, tour)
   }, [live, paused, tour])
 
-  const still = pathname === '/contact' ? 'dusk' : pathname === '/' ? 'sunset' : 'night'
+  const still = /^\/contact\/?$/.test(pathname) ? 'dusk' : pathname === '/' ? 'sunset' : 'night'
   return (
     <div className="backdrop" data-paused={paused} aria-hidden="true">
       <picture>

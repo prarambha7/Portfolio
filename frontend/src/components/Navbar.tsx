@@ -5,7 +5,7 @@ const links = [
   { label: 'Home', to: '/' },
   { label: 'Work', to: '/#work' },
   { label: 'About', to: '/#about' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Contact', to: '/contact/' },
 ]
 
 export default function Navbar() {
@@ -13,7 +13,8 @@ export default function Navbar() {
   const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [section, setSection] = useState('')
-  const current = pathname === '/projects' ? '/#work' : pathname === '/' ? '/' + section : pathname
+  const route = pathname.replace(/\/*$/, '/')
+  const current = route === '/projects/' ? '/#work' : route === '/' ? '/' + section : route
   const close = () => setOpen(false)
 
   useEffect(() => {
@@ -47,7 +48,7 @@ export default function Navbar() {
           <circle className="spark" cx="64" cy="33.6" r="3.4" />
         </svg>
       </Link>
-      <Link className="status available" to="/contact" onClick={close}>Available for work</Link>
+      <Link className="status available" to="/contact/" onClick={close}>Available for work</Link>
       <button className="menu" onClick={() => setOpen(!open)} aria-controls="navigation" aria-expanded={open}>
         {open ? 'Close' : 'Menu'}
       </button>

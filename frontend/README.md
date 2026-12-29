@@ -10,7 +10,9 @@ For the API, open a second terminal in `backend`, run `npm ci`, and set `MONGO_U
 
 ## Deployment
 
-Run `npm run build` in `frontend` and serve `dist`. On Netlify, `public/_redirects` serves the app on direct visits to `/projects` and `/contact`. Other hosts need the same rule.
+Run `npm run build` in `frontend` and serve `dist`. The build renders HTML for `/`, `/projects/` and `/contact/` and generates `robots.txt`, `sitemap.xml` and a custom `404.html`. Configure the host to serve each directory's index and return HTTP 404 for missing paths. The Netlify rule is in `public/_redirects`.
+
+`src/seo.tsx` holds the production origin, search titles, descriptions and structured data. The share card lives at `public/portfolio.jpg` (1200 × 630). `src/prerender.tsx` uses the same React pages as the browser. The build uses Node for this step and the published site only needs static hosting.
 
 - Set `VITE_API_URL` at build time to the API origin. A trailing `/api` also works. Leave it unset for a same-origin deployment that routes `/api` to Express.
 - Set the backend's `FRONTEND_URL` to the exact site origin, without a trailing slash. Set `MONGO_URI` in the backend's private environment.
@@ -18,14 +20,14 @@ Run `npm run build` in `frontend` and serve `dist`. On Netlify, `public/_redirec
 
 ## Projects
 
-Edit `src/projects.ts` for project details. The home page features projects with a `preview` and uses `kind` as the short description. Each card opens `/projects#project-ID` with its details expanded. The archive at `/projects` includes every project. Set `offline: true` when a site is down to hide its link, and remove it when the site is back. The thumbnails are in `public/work`. The MotoCore dashboard and mobile previews come from [MotoCore](https://www.motocoreerp.com/).
+Edit `src/projects.ts` for project details. The home page features projects with a `preview` and uses `kind` as the short description. Each card opens `/projects/#project-ID` with its details expanded. The archive at `/projects/` includes every project. Set `offline: true` when a site is down to hide its link, and remove it when the site is back. The thumbnails are in `public/work`. The MotoCore dashboard and mobile previews come from [MotoCore](https://www.motocoreerp.com/).
 
 ## Lalitpur from sunset to night
 
 The Three.js city is an original, stylized interpretation of Patan Durbar Square. Scroll from the introduction to the closing section to see the sun set and stars appear. Select **Explore Lalitpur** to fly over the rooftops. Close it with Escape or the Close button. Use the pause button to stop the animation in either view.
 
-- `src/scene/patan.ts` builds the temples, stepped stone galleries and surrounding streets as a single indexed mesh. The building layout is artistic.
-- `src/scene/lalitpur.ts` animates the camera and renders the city, lanterns and floating dust. When the browser reports a major performance caveat, it caches the buildings between camera moves.
+- `src/scene/patan.ts` builds the temples, stepped stone galleries and surrounding streets as a single indexed mesh. The [Patan Palace Restoration Project](https://www.kvptnepal.org/project/patan-palace-restoration-project) provided a visual reference for the palace wings and the lane through the square. Building positions and scale are approximate.
+- `src/scene/lalitpur.ts` animates the camera and renders the city, lanterns and floating dust. It renders two depth maps for sunlight and ambient shading at startup and after WebGL context restoration. On devices that report a major performance caveat, it holds pedestrians still and caches the square between camera moves.
 - `src/scene/views.ts` sets the camera position and lighting for each `data-view` element. On the dev server, try `lalitpur([x, y, z, lookX, lookY, lookZ, dusk, fieldOfView])` in the console and use `lalitpur(null)` to resume.
 - `src/scene/shaders.ts` shades the roofs, carved windows, sky and lanterns.
 - `src/scene/pigeons.ts` models two flocks of pigeons and animates their flight and wingbeats in a single draw call.

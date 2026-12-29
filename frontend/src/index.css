@@ -299,8 +299,11 @@ body:has(.city-view[open]) :is(.masthead, main > section, .credits) { visibility
 
 /* Inner pages */
 .page { min-height: 100vh; min-height: 100svh; padding: clamp(120px, 19vh, 200px) var(--gutter) 100px }
+.missing { background: #06091277 }
+.local-clock { min-width: 79px }
 .page h1 { font-size: clamp(58px, 8vw, 132px); margin-bottom: 24px }
 .archive { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 5vw; align-items: start }
+.archive-head h1 { font-size: clamp(52px, 7.3vw, 121px) }
 .archive-head { position: sticky; top: clamp(120px, 19vh, 200px) }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 34px 0 18px }
 .filters button { min-height: 40px; padding-inline: 15px; font-size: 14px }

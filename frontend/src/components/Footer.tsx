@@ -15,7 +15,7 @@ export function Socials() {
 export default function Footer() {
   return (
     <footer className="credits">
-      <span>© {new Date().getFullYear()} Prarambha Khadka</span>
+      <span suppressHydrationWarning>© {new Date().getFullYear()} Prarambha Khadka</span>
       <span className="source">Built in Lalitpur, Nepal</span>
       <Socials />
     </footer>

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import Cover from '../components/Cover'
 import { PROJECTS, type Project } from '../projects'
@@ -7,12 +6,11 @@ import { PROJECTS, type Project } from '../projects'
 const filters = ['All', 'Client Work', 'Full Stack', 'Frontend']
 
 function Entry({ project }: { project: Project }) {
-  const { hash } = useLocation()
   const id = 'project-' + project.id
   return (
-    <details className="entry" id={id} open={hash === '#' + id}>
+    <details className="entry" id={id}>
       <summary>
-        <span className="entry-title">{project.title}</span>
+        <h2 className="entry-title">{project.title}</h2>
         <span className="entry-tag">{project.tag}</span>
         <span className="entry-year">{project.year}</span>
         <Plus size={20} aria-hidden="true" />
@@ -26,7 +24,7 @@ function Entry({ project }: { project: Project }) {
           {project.offline && <p className="offline">This site is offline right now.</p>}
           <div className="actions">
             {project.live && !project.offline && (
-              <a href={project.live} target="_blank" rel="noreferrer" className="button primary">
+              <a href={project.live} aria-label={'Visit site for ' + project.title} target="_blank" rel="noreferrer" className="button primary">
                 Visit site <ArrowUpRight size={18} />
               </a>
             )}
@@ -49,8 +47,8 @@ export default function Projects() {
   return (
     <main className="page archive" data-view="range">
       <div className="archive-head">
-        <h1>Work</h1>
-        <p className="lead">Online stores, restaurant and clinic sites, and software for running a business.</p>
+        <h1>Projects<span>.</span></h1>
+        <p className="lead">Web apps I’ve built for shops, restaurants, clinics and vehicle dealerships in Nepal and abroad.</p>
         <div className="filters" role="group" aria-label="Filter projects">
           {filters.map(filter => (
             <button key={filter} aria-pressed={active === filter} onClick={() => setActive(filter)}>{filter}</button>

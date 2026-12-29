@@ -13,7 +13,7 @@ export interface Project {
   client?: boolean
   /** A few words for the list on the home page. */
   kind: string
-  preview?: { image: string; phone?: string }
+  preview?: { image: string; alt: string; phone?: string }
 }
 
 export const PROJECTS: Project[] = [
@@ -21,7 +21,7 @@ export const PROJECTS: Project[] = [
     id: 14,
     title: 'MotoCore ERP',
     kind: 'Vehicle showroom software',
-    preview: { image: 'motocore', phone: 'motocore-app' },
+    preview: { image: 'motocore', phone: 'motocore-app', alt: 'MotoCore showroom dashboard with the sales funnel, finances and vehicle inventory' },
     description:
       'Automotive software for dealerships and workshops in Nepal. Teams can follow a bike from the first inquiry through booking, delivery and ownership transfer.',
     tech: [],
@@ -92,7 +92,7 @@ export const PROJECTS: Project[] = [
     id: 4,
     title: 'Babal Amsterdam',
     kind: 'Restaurant and reservations',
-    preview: { image: 'babal' },
+    preview: { image: 'babal', alt: 'Babal Amsterdam restaurant homepage with a plate of momos and a link to the menu' },
     description:
       'A modern restaurant website for a Nepali dining destination in Amsterdam. Designed for international visitors with a focus on user experience, featuring dynamic menu management, blog publishing, and an ambiance gallery.',
     tech: ['React', 'TypeScript', 'Node.js', 'Express', 'MongoDB'],
@@ -111,7 +111,7 @@ export const PROJECTS: Project[] = [
     id: 5,
     title: 'AVSAA Collection',
     kind: 'Fashion store',
-    preview: { image: 'avsaa' },
+    preview: { image: 'avsaa', alt: 'AVSAA Collection storefront featuring the fashion collection and shopping link' },
     description:
       'An e-commerce platform for a fashion collection brand, digitizing product discovery, inventory tracking, and billing/order management for a seamless shopping and operations experience.',
     tech: ['React', 'Node.js', 'Express', 'MongoDB'],
@@ -131,7 +131,7 @@ export const PROJECTS: Project[] = [
     id: 6,
     title: 'Brew & Co. Cafe',
     kind: 'Café site and admin',
-    preview: { image: 'brew' },
+    preview: { image: 'brew', alt: 'Brew & Co. Cafe homepage showing café seating and the menu link' },
     description:
       'A modern, fully responsive cafe website built with the MERN stack, featuring a beautiful user-facing site with animations and a complete admin panel for managing menu items, cakes, categories, daily records, and customer inquiries.',
     tech: ['React', 'Node.js', 'Express', 'MongoDB', 'Tailwind'],

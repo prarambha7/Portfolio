@@ -29,8 +29,9 @@ const nepaliTime = new Intl.DateTimeFormat('en-US', {
 })
 
 function LocalTime() {
-  const [time, setTime] = useState(() => nepaliTime.format(new Date()))
+  const [time, setTime] = useState('')
   useEffect(() => {
+    setTime(nepaliTime.format(new Date()))
     const timer = setInterval(() => setTime(nepaliTime.format(new Date())), 5000)
     return () => clearInterval(timer)
   }, [])
@@ -89,7 +90,7 @@ export default function Home({ live, paused, toggle, onTour }: Props) {
                 <MapPin size={15} /> Explore Lalitpur <Expand size={14} />
               </button>
             ) : <span><MapPin size={15} /> Lalitpur, NP</span>}
-            <span><LocalTime /></span>
+            <span className="local-clock"><LocalTime /></span>
             {motion}
           </div>
         </div>
@@ -98,11 +99,11 @@ export default function Home({ live, paused, toggle, onTour }: Props) {
       <section id="work" className="work" aria-labelledby="work-title">
         <div className="section-title">
           <h2 id="work-title">Selected work<span>.</span></h2>
-          <Link className="button" to="/projects">All projects <ArrowRight size={18} /></Link>
+          <Link className="button" to="/projects/">All projects <ArrowRight size={18} /></Link>
         </div>
         <div className="gallery">
           {featured.map((project, i) => (
-            <Link key={project.id} to={'/projects#project-' + project.id} className="showcase"
+            <Link key={project.id} to={'/projects/#project-' + project.id} className="showcase"
               data-view={i % 2 === 0 ? galleryViews[i / 2] : undefined} onPointerMove={paused ? undefined : tilt}>
               <Cover project={project} />
               <div className="caption">
@@ -116,11 +117,11 @@ export default function Home({ live, paused, toggle, onTour }: Props) {
 
       <section id="about" className="about" data-view="early" aria-labelledby="about-title">
         <div className="sheet">
-          <figure className="portrait"><img loading="lazy" src="/prarambha.jpg" alt="Prarambha Khadka" /></figure>
+          <figure className="portrait"><img loading="lazy" src="/prarambha.jpg" alt="Prarambha Khadka" width="1067" height="1600" /></figure>
           <div className="bio">
             <p className="devanagari" lang="ne" aria-hidden="true">प्रारम्भ</p>
             <h2 id="about-title">My name means “beginning”</h2>
-            <p>I’m Prarambha, a self-taught developer from Lalitpur. I work on both sides of a web app, from the pages customers see to the tools a team uses after a sale.</p>
+            <p>I’m Prarambha, a self-taught full-stack developer from Lalitpur, Nepal. I build customer-facing pages in React and the Node.js tools teams use to manage bookings, orders and stock.</p>
             <p>That’s taken me from restaurant bookings in Amsterdam to online stores in Nepal. These days I’m learning more about system design, usually with a cup of Nepali tea nearby.</p>
             <dl className="stack">
               {stack.map(({ title, text }) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}
@@ -139,7 +140,7 @@ export default function Home({ live, paused, toggle, onTour }: Props) {
         <h2 id="talk">Let’s start something</h2>
         <p className="lead">Have a project in mind or a role to discuss?</p>
         <div className="actions">
-          <Link to="/contact" className="button primary">Send a message <ArrowRight size={18} /></Link>
+          <Link to="/contact/" className="button primary">Send a message <ArrowRight size={18} /></Link>
           <a href={'mailto:' + email} className="button">{email}</a>
         </div>
       </section>
