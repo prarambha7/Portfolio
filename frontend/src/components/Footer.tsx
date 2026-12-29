@@ -16,7 +16,7 @@ export default function Footer() {
   return (
     <footer className="credits">
       <span>© {new Date().getFullYear()} Prarambha Khadka</span>
-      <span className="source">Khumbu valley modelled from SRTM data, courtesy of the U.S. Geological Survey</span>
+      <span className="source">Built in Lalitpur, Nepal</span>
       <Socials />
     </footer>
   )

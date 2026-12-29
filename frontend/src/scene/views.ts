@@ -1,30 +1,22 @@
 type Point = [x: number, y: number, z: number]
 
-/**
- * Where the camera stands and looks, in kilometres from Ama Dablam: x is east, y is
- * height (stretched by 1.3) and z is south. `dawn` runs from 0 at night to 1 at sunrise.
- */
+/** Dusk runs from the last light of the sun (0) to full night (1). */
 export interface View {
   from: Point
   look: Point
-  dawn: number
+  dusk: number
   wide?: number
-  /** Overrides for tall screens. */
   portrait?: Point
   tall?: number
 }
 
 export const VIEWS: Record<string, View> = {
-  night: { from: [-8.5, 7.35, 1.1], look: [2, 8.4, -4], dawn: 0, portrait: [2, 8.3, -1.6], tall: 46 },
-  work1: { from: [-6.4, 7.4, -.2], look: [3, 8.3, -7], dawn: .16 },
-  work2: { from: [-5.2, 7.5, -1.2], look: [3, 8.4, -8], dawn: .34 },
-  work3: { from: [-4.2, 7.6, -2.4], look: [4, 8, -6], dawn: .52 },
-  early: { from: [-3.8, 7.6, -3], look: [6, 8, -5], dawn: .72 },
-  dawn: { from: [-3.4, 7.6, -3.2], look: [8, 7.9, -2], dawn: 1, wide: 45, portrait: [8, 7.7, -2.2], tall: 54 },
-  range: { from: [-7.4, 7.6, -1.5], look: [3, 8.2, -9], dawn: .1 },
+  sunset: { from: [5.8, 8.1, 17.5], look: [-7.2, 9.95, 0], dusk: 0, wide: 41, portrait: [-1.25, 15.9, 0], tall: 51 },
+  work1: { from: [1.2, 12.3, 21], look: [-1, 10.4, -4], dusk: 0.34 },
+  work2: { from: [-5.4, 15, 16], look: [0.9, 9.7, -5], dusk: 0.59 },
+  work3: { from: [-7, 13.4, 15], look: [2.7, 8.9, -5], dusk: 0.7 },
+  early: { from: [-4, 11, 15.8], look: [0.6, 9.8, -6], dusk: 0.89 },
+  night: { from: [8.9, 9.3, 16.7], look: [-6.7, 10.2, -4], dusk: 1, wide: 45, portrait: [0, 12.3, 0], tall: 59 },
+  range: { from: [-4, 12.4, 23], look: [3, 11.7, -3], dusk: 0.86 },
+  contact: { from: [-6, 10.6, 21.3], look: [1.9, 13.9, 0], dusk: 0.75, wide: 43, portrait: [-2.9, 14, 0], tall: 54 },
 }
-
-/** Where strings of prayer flags are tied, as pairs of ends. */
-export const FLAGS: [Point, Point][] = [
-  [[-7.92, 7.36, .72], [-8.16, 7.40, 1.26]],
-]

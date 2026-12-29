@@ -2,23 +2,31 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 const links = [
-  { label: 'Work', to: '/projects' },
+  { label: 'Home', to: '/' },
+  { label: 'Work', to: '/#work' },
   { label: 'About', to: '/#about' },
   { label: 'Contact', to: '/contact' },
 ]
 
 export default function Navbar() {
   const [open, setOpen] = useState(false)
-  const { pathname, hash } = useLocation()
+  const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
+  const [section, setSection] = useState('')
+  const current = pathname === '/projects' ? '/#work' : pathname === '/' ? '/' + section : pathname
   const close = () => setOpen(false)
 
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 40)
+    const update = () => {
+      setScrolled(window.scrollY > 40)
+      if (pathname !== '/') return
+      const active = ['about', 'work'].find(id => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= window.innerHeight * .4)
+      setSection(active ? '#' + active : '')
+    }
     update()
     window.addEventListener('scroll', update, { passive: true })
     return () => window.removeEventListener('scroll', update)
-  }, [])
+  }, [pathname])
 
   useEffect(() => {
     if (!open) return
@@ -34,19 +42,19 @@ export default function Navbar() {
   return (
     <header className={'masthead' + (open ? ' is-open' : '') + (scrolled ? ' is-scrolled' : '')}>
       <Link to="/" className="logo" onClick={close} aria-label="Prarambha Khadka home">
-        <svg viewBox="0 0 68 40" width="54" height="32" aria-hidden="true">
-          <path fill="currentColor" fillRule="evenodd" d="M1 37V3h16c8 0 13 4 13 12s-5 12-13 12h-6v10H1Zm10-18h5c3 0 4.5-1.5 4.5-4S19 11 16 11h-5z" />
-          <path fill="currentColor" d="M31 3h10v13L51 3h12L49 19l13 18H50L41 23v14H31Z" />
-          <circle className="spark" cx="64" cy="33.5" r="3.5" />
+        <svg viewBox="0 0 67 40" width="54" height="34" aria-hidden="true">
+          <path fill="currentColor" d="M7 3h19q11 0 8.5 12.4T20 27.5h-7.4L10.5 37H0l4-18h17q2.8 0 3.5-3.7.8-3.4-2.3-3.4H5zM37 3h10l-3.1 13.5L56 3h12L52 20l8.1 17H48.5l-6.6-14.6L38.7 37H29z" />
+          <circle className="spark" cx="64" cy="33.6" r="3.4" />
         </svg>
       </Link>
+      <Link className="status available" to="/contact" onClick={close}>Available for work</Link>
       <button className="menu" onClick={() => setOpen(!open)} aria-controls="navigation" aria-expanded={open}>
         {open ? 'Close' : 'Menu'}
       </button>
       <nav id="navigation" aria-label="Main">
         {links.map(({ label, to }) => (
           <Link key={to} to={to} onClick={close}
-            aria-current={pathname + (hash === '#about' ? hash : '') === to ? 'page' : undefined}>
+            aria-current={current === to ? 'page' : undefined}>
             {label}
           </Link>
         ))}

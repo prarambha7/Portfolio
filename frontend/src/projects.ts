@@ -187,10 +187,11 @@ export const PROJECTS: Project[] = [
     title: 'Portfolio Website',
     kind: 'This site',
     description:
-      'My own corner of the web, set in a 3D Khumbu valley built in Blender from real elevation data. It turns from night to sunrise as you scroll.',
-    tech: ['React', 'TypeScript', 'Three.js', 'Blender'],
+      'Scroll over the rooftops of Lalitpur as the sun sets and the city lights come on.',
+    tech: ['React', 'TypeScript', 'Three.js', 'GLSL'],
     features: [
-      'Scroll-driven flight past Everest and Ama Dablam',
+      'A 3D city tour with animated pigeons, floating lanterns and a starry night sky',
+      'Procedural architecture inspired by Patan Durbar Square',
       'Project archive with category filters',
       'Reduced motion and a static fallback for devices without WebGL',
     ],

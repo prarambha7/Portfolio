@@ -10,7 +10,7 @@ For the API, open a second terminal in `backend`, run `npm ci`, and set `MONGO_U
 
 ## Deployment
 
-Run `npm run build` in `frontend` and serve `dist`. Configure the host to serve `index.html` on direct visits to `/projects` and `/contact`.
+Run `npm run build` in `frontend` and serve `dist`. On Netlify, `public/_redirects` serves the app on direct visits to `/projects` and `/contact`. Other hosts need the same rule.
 
 - Set `VITE_API_URL` at build time to the API origin. A trailing `/api` also works. Leave it unset for a same-origin deployment that routes `/api` to Express.
 - Set the backend's `FRONTEND_URL` to the exact site origin, without a trailing slash. Set `MONGO_URI` in the backend's private environment.
@@ -18,33 +18,26 @@ Run `npm run build` in `frontend` and serve `dist`. Configure the host to serve 
 
 ## Projects
 
-Edit `src/projects.ts` for project details. The home page lists every project, using its `kind` as the short description. Set `offline: true` when a site is down to hide its link, and remove it when the site is back. The thumbnails are in `public/work`. The MotoCore dashboard and mobile previews come from [MotoCore](https://www.motocoreerp.com/).
+Edit `src/projects.ts` for project details. The home page features projects with a `preview` and uses `kind` as the short description. Each card opens `/projects#project-ID` with its details expanded. The archive at `/projects` includes every project. Set `offline: true` when a site is down to hide its link, and remove it when the site is back. The thumbnails are in `public/work`. The MotoCore dashboard and mobile previews come from [MotoCore](https://www.motocoreerp.com/).
 
-## The valley
+## Lalitpur from sunset to night
 
-Every page sits in front of one 3D scene of the Khumbu valley, with Everest, Lhotse and Ama Dablam. The shapes come from real elevation data. Heights are stretched by 1.3, and the fine rock detail is added noise.
+The Three.js city is an original, stylized interpretation of Patan Durbar Square. Scroll from the introduction to the closing section to see the sun set and stars appear. Select **Explore Lalitpur** to fly over the rooftops. Close it with Escape or the Close button. Use the pause button to stop the animation in either view.
 
-- `src/scene/views.ts` sets where the camera stands and the time of day. Give any element `data-view="name"` and the camera flies there as that element reaches the middle of the window.
-- `src/scene/khumbu.ts` loads the scene and moves the camera. While `npm run dev` is running, call `khumbu([x, y, z, lookX, lookY, lookZ, dawn, fieldOfView])` in the console to try a view, and `khumbu(null)` to let go.
-- `src/scene/shaders.ts` holds the sky, light, clouds, snow and flags.
-- `src/scene/Backdrop.tsx` shows a still picture first. The still stays if the visitor prefers reduced motion or the browser lacks WebGL 2.
+- `src/scene/patan.ts` builds the temples, stepped stone galleries and surrounding streets as a single indexed mesh. The building layout is artistic.
+- `src/scene/lalitpur.ts` animates the camera and renders the city, lanterns and floating dust. When the browser reports a major performance caveat, it caches the buildings between camera moves.
+- `src/scene/views.ts` sets the camera position and lighting for each `data-view` element. On the dev server, try `lalitpur([x, y, z, lookX, lookY, lookZ, dusk, fieldOfView])` in the console and use `lalitpur(null)` to resume.
+- `src/scene/shaders.ts` shades the roofs, carved windows, sky and lanterns.
+- `src/scene/pigeons.ts` models two flocks of pigeons and animates their flight and wingbeats in a single draw call.
+- `src/pages/Contact.tsx` sends the name, email and message to the existing endpoint. The stamp is drawn in `src/components/PatanStamp.tsx`.
 
-### Rebuild the models
+### Still images
 
-The browser uses the finished files in `public/khumbu`. To rebuild them with Blender 4.5, run these in `frontend`. The terrain takes several minutes and uses every CPU core.
+`src/scene/Backdrop.tsx` shows a still while WebGL loads and keeps it for reduced motion or unavailable WebGL 2. To refresh the stills, start the Vite dev server and open `/art/lalitpur/poster.html?sunset` for the opening, `?night` for the closing and archive, and `?dusk` for the contact page. Render each view once in landscape and once in portrait. Save the WebP images to `public/lalitpur` using the view name, adding `-tall` for portrait (e.g. `sunset.webp` and `sunset-tall.webp`).
 
-```sh
-blender --background --factory-startup --python-exit-code 1 --python art/khumbu/terrain.py
-blender --background --factory-startup --python-exit-code 1 --python art/khumbu/flags.py
-```
+The site serves Inter, IBM Plex Mono and Anek locally through Fontsource under the SIL Open Font License.
 
-Add `-- --draft --out some/folder` to the first command for a rough build in about fifteen seconds. The Microsoft Store version of Blender is started with `blender-launcher` instead of `blender`, and prints nothing while it works.
-
-If the scene changes, take new stills for `night.webp`, `night-tall.webp`, `dawn.webp` and `dawn-tall.webp` in the same folder.
-
-### Credits
-
-`art/khumbu/elevation.png` is made of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). For Nepal they use SRTM data, courtesy of the U.S. Geological Survey. The footer carries this credit, so keep it there. The typeface is [Anek](https://github.com/EkType/Anek), under the SIL Open Font License.
+The retired valley assets are archived in `art/khumbu/baked`. The original elevation data in `art/khumbu/elevation.png` came from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), using SRTM data courtesy of the U.S. Geological Survey.
 
 ## Previous design
 

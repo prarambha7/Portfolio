@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Lalitpur still renderer</title>
+<style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas></canvas>
+<script type="module">
+  import { mountLalitpur } from '../../src/scene/lalitpur'
+  const canvas = document.querySelector('canvas')
+  const image = new Image()
+  const view = location.search.slice(1)
+  canvas.dataset.view = view === 'dusk' ? 'contact' : view || 'sunset'
+  const controller = new AbortController()
+  mountLalitpur(canvas, controller.signal)
+  image.src = canvas.toDataURL('image/webp', .91)
+  controller.abort()
+  image.style.width = '100%'
+  canvas.replaceWith(image)
+</script>
+</html>

@@ -1,248 +1,205 @@
-// Shared light and air. `dawn` runs from 0 (deep night) to 1 (sunrise).
-const common = /* glsl */ `
-  uniform float dawn, time;
-  uniform vec3 moonDir, sunDir;
-  uniform sampler2D grain;
-  const float CLOUDS = 6.35;
-
-  float fbm(vec2 p) {
-    return texture2D(grain, p).r * .62 + texture2D(grain, p * 3.1 + .37).g * .38;
-  }
-  // Two blended night-to-dawn stages keep the middle violet instead of grey.
-  vec3 stage(vec3 night, vec3 early, vec3 day) {
-    return dawn < .5 ? mix(night, early, dawn * 2.) : mix(early, day, dawn * 2. - 1.);
-  }
-  vec3 air(vec3 dir) {
-    float up = max(dir.y, 0.);
-    float toSun = max(dot(normalize(dir.xz), normalize(sunDir.xz)), 0.);
-    vec3 zenith = stage(vec3(.0016,.0036,.014), vec3(.007,.013,.066), vec3(.014,.036,.150));
-    vec3 low = stage(vec3(.009,.024,.070), vec3(.075,.058,.165), vec3(.170,.095,.170));
-    vec3 warm = stage(vec3(.012,.030,.078), vec3(.36,.115,.13), vec3(1.15,.34,.075));
-    vec3 color = mix(mix(low, warm, pow(toSun, 3.)), zenith, 1. - exp(-up * mix(5.2, 5.0, dawn)));
-    float glow = max(dot(dir, sunDir), 0.);
-    color += vec3(1.,.42,.12) * (pow(glow, 60.) * .7 + pow(glow, 9.) * .16) * smoothstep(.45, 1., dawn);
-    return color;
-  }
-  vec3 moonlight() { return vec3(.36,.52,.92) * (1. - smoothstep(.35, .85, dawn)); }
-  vec3 sunlight() { return vec3(3.6,1.28,.42) * smoothstep(.5, .95, dawn); }
-  vec3 skylight() { return stage(vec3(.010,.019,.052), vec3(.042,.044,.125), vec3(.135,.150,.31)); }
-  vec3 cloud(vec3 p, vec3 eye) {
-    vec2 q = p.xz * .045 + time * vec2(.0011, .0004);
-    float a = fbm(q), b = fbm(q + normalize(mix(moonDir.xz, sunDir.xz, smoothstep(.4,.7,dawn))) * .02);
-    float lit = clamp(.42 + (a - b) * 3.4, 0., 1.);
-    vec3 color = skylight() * (.75 + a * .8) + (moonlight() * .36 + sunlight() * .27) * lit * smoothstep(.25, .75, a + .1);
-    return color;
-  }
-  vec3 haze(vec3 color, vec3 p, float reach) {
-    vec3 ray = p - cameraPosition;
-    float far = length(ray);
-    vec3 dir = ray / far;
-    dir.y = max(dir.y, .02);
-    return mix(color, air(normalize(dir)), 1. - exp(-pow(far / reach, 1.5)));
-  }
-`
-const finish = /* glsl */ `
-  vec3 finish(vec3 color) {
-    // Roll off highlights, and dither so the dark gradients don't band.
-    color = 1. - exp(-color * 1.75);
-    float n = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
-    return color + (n - .5) / 420.;
-  }
-`
-
+// Shaders use display colours so the pigments in the model match the UI.
 export const sky = {
   vertexShader: /* glsl */ `
-    varying vec3 dir;
+    varying vec3 ray;
     void main() {
-      dir = position;
-      vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.);
-      gl_Position = p.xyww;
+      ray=position;
+      vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);
+      gl_Position=p.xyww;
     }`,
   fragmentShader: /* glsl */ `
-    varying vec3 dir;
-    ${common}${finish}
-    float hash(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-    float stars(vec3 d, float scale, float amount) {
-      vec3 q = d * scale, cell = floor(q);
-      float h = hash(cell);
-      if (h > amount) return 0.;
-      vec3 at = cell + .5 + (vec3(hash(cell + 3.1), hash(cell + 7.7), hash(cell + 5.3)) - .5) * .5;
-      float size = mix(.10, .24, pow(hash(cell + 1.7), 6.));
-      float twinkle = .75 + .25 * sin(time * (1. + h * 90.) + h * 700.);
-      return smoothstep(size, 0., length(q - at)) * twinkle * mix(.35, 1., hash(cell + 9.2));
+    varying vec3 ray;
+    uniform sampler2D grain;
+    uniform float time, dusk, portrait;
+    float hash(vec2 p){
+      vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+      q+=dot(q,q.yzx+33.33);
+      return fract((q.x+q.y)*q.z);
+    }
+    float stars(vec2 q,float scale) {
+      vec2 id=floor(q*scale);
+      float n=hash(id);
+      if(n<.79) return 0.;
+      vec2 d=fract(q*scale)-.2-.6*vec2(hash(id+11.),hash(id+4.));
+      float r=mix(.035,.128,pow(n,35.));
+      return (1.-smoothstep(.0,r,length(d)))*(.72+.28*sin(time*(1.+2.*n)+n*150.));
     }
     void main() {
-      vec3 d = normalize(dir);
-      vec3 color = air(d);
-      float night = 1. - smoothstep(.2, .72, dawn);
-      if (night > 0. && d.y > 0.) {
-        // A band of faint stars across the sky, brighter where the noise clumps.
-        vec3 axis = normalize(vec3(.62, .40, -.36));
-        float across = dot(d, axis);
-        float band = exp(-across * across * 16.);
-        vec2 q = vec2(atan(d.x, -d.z), across * 1.4) * .3;
-        float dust = smoothstep(.35, .8, fbm(q + .2)) ;
-        color += vec3(.040,.052,.098) * band * (.25 + dust * 1.3) * night * smoothstep(0., .35, d.y);
-        float s = stars(d, 62., .10 + band * .1) + stars(d, 130., .13 + band * .28) * .5;
-        color += vec3(.85,.92,1.) * s * night * smoothstep(.02, .3, d.y);
+      vec3 dir=normalize(ray);
+      vec2 q=vec2(atan(dir.x,-dir.z),asin(dir.y));
+      float y=max(q.y,0.);
+      float night=smoothstep(.08,.94,dusk);
+      vec2 sun=vec2(-.48,.254-.435*dusk);
+      float radius=length(vec2((q.x-sun.x)*cos(sun.y),q.y-sun.y));
+      float halo=exp(-radius*3.4);
+      float height=y+dusk*.19-portrait*.13;
+      vec3 blue=mix(vec3(.014,.018,.055),vec3(.15,.18,.38),exp(-y*5.2));
+      blue+=vec3(.32,.13,.14)*exp(-y*14.);
+      vec3 sunset=mix(vec3(1.,.51,.27),vec3(.71,.29,.34),smoothstep(.055,.26,height));
+      sunset=mix(sunset,vec3(.205,.132,.302),smoothstep(.16,.394,height));
+      sunset=mix(sunset,vec3(.022,.027,.092),smoothstep(.30,.595,height));
+      sunset+=vec3(.45,.29,.115)*halo+vec3(.08,.08,.10)*exp(-y*12.);
+      vec3 color=mix(sunset,blue,night);
+
+      // Wind shears the undersides of the clouds into narrow, sunlit streaks.
+      vec2 p=q*vec2(.75,3.25)+vec2(time*.0025,.75);
+      float thin=texture2D(grain,p).r;
+      float broad=texture2D(grain,p*.49+thin*.045).r;
+      float fine=texture2D(grain,p*vec2(1.22,1.85)).g;
+      float brush=.53*thin+.29*broad+.18*fine;
+      float cloud=smoothstep(.424,.715,brush)*smoothstep(.01,.15,y);
+      float edge=smoothstep(.34,.54,brush)*(1.-smoothstep(.54,.67,brush));
+      color=mix(color,mix(vec3(.29,.111,.238),vec3(.04,.046,.13),night),cloud*.61);
+      color+=vec3(.34,.161,.07)*edge*halo*(1.-night);
+      color+=vec3(.72,.32,.092)*exp(-radius*11.)*(1.-night);
+      float disc=1.-smoothstep(.048,.050,radius);
+      color=mix(color,vec3(1.,.966,.762),disc*(1.-.25*cloud)*(1.-night));
+      // A band of dust and pinpoints, fading out above the city's haze.
+      float band=exp(-abs(q.y-.12-.5*q.x)*6.);
+      float dust=texture2D(grain,q*.64+vec2(.32,.25)).r;
+      color+=vec3(.116,.205,.34)*band*pow(dust,1.4)*(.46+broad)*night;
+      float light=stars(q,51.) + stars(q,104.)*.81+stars(q,171.)*.57;
+      color+=vec3(.74,.83,1.)*light*smoothstep(.02,.3,y)*(.42+dust+.78*band)*(.08+.92*night);
+      float phase=fract(time/9.2);
+      vec2 trail=q-vec2(.047,.39);
+      float lengthwise=trail.x+(phase-.084)*3.;
+      float crosswise=trail.y-trail.x*.58;
+      float meteor=step(0.,lengthwise)*exp(-lengthwise*15.-abs(crosswise)*920.);
+      color+=vec3(.68,.82,1.)*meteor*night*smoothstep(.0,.038,phase)*(1.-smoothstep(.092,.17,phase));
+      color+=(hash(gl_FragCoord.xy)-.5)*.007;
+      gl_FragColor=vec4(color,1.);
+    }`,
+}
+
+export const city = {
+  vertexShader: /* glsl */ `
+    attribute vec3 paint,detail;
+    varying vec3 pigment,point,tile;
+    varying vec4 clip;
+    void main(){
+      pigment=paint;
+      tile=detail;
+      point=position;
+      clip=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      gl_Position=clip;
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform float time,dusk;
+    uniform vec2 pointer;
+    varying vec3 pigment,point,tile;
+    varying vec4 clip;
+    float rand(vec2 v){
+      vec3 p=fract(v.xyx*vec3(.1031,.103,.0973));
+      p+=dot(p,p.yzx+33.33);
+      return fract((p.x+p.y)*p.z);
+    }
+    void main(){
+      vec2 uv=tile.xy;
+      float kind=floor(tile.z+.5);
+      float dist=length(cameraPosition-point);
+      vec3 normal=normalize(cross(dFdx(point),dFdy(point)));
+      float side=clamp(dot(normal,normalize(vec3(-.37,.8,.72))),0.,1.);
+      float glow=smoothstep(.36,1.,pigment.r);
+      float age=rand(floor(point.xy*29.)+point.z);
+      vec3 col=pigment*vec3(.25,.27,.43)*(.55+.48*side);
+      col+=vec3(.018,.026,.064)*side;
+      col+=pigment*vec3(.6,.33,.085)*glow*side;
+      float sunset=1.-smoothstep(0.,.86,dusk);
+      float sunward=max(0.,dot(normal,normalize(vec3(-.46,.23,-.89))));
+      float rim=pow(1.-abs(dot(normal,normalize(cameraPosition-point))),2.);
+      col+=vec3(.37,.138,.046)*sunset*(sunward+.32*side+.36*rim)*(.3+glow);
+      float flare=0.;
+      if(kind==1.) {
+        vec2 bricks=uv*vec2(3.8,9.);
+        bricks.x+=mod(floor(bricks.y),2.)*.5;
+        float mottled=rand(floor(bricks));
+        col*=.73+.42*mottled;
+        col+=vec3(.77,.27,.024)*exp(-uv.y*.95)*(.45+.55*side);
       }
-      float sun = dot(d, sunDir);
-      color += vec3(3.2,1.7,.75) * smoothstep(.99955, .99985, sun) * smoothstep(.6, .95, dawn);
-      gl_FragColor = vec4(finish(color), 1.);
-      #include <colorspace_fragment>
+      if(kind==2.) {
+        float ridge=cos(uv.x*41.);
+        float row=cos(uv.y*26.);
+        col+=vec3(.054,.061,.115)*(.51+.39*ridge+.1*row)*side;
+        col*=.72+.35*age;
+      }
+      if(kind==3.) {
+        vec2 cell=uv*vec2(1.19,.74);
+        float n=rand(floor(cell)+floor(point.xz*.19));
+        vec2 r=abs(fract(cell)-.5);
+        vec2 aa=fwidth(cell)*.6;
+        vec2 inside=1.-smoothstep(vec2(.212,.228)-aa,vec2(.212,.228)+aa,r);
+        float window=inside.x*inside.y;
+        col*=.73-.4*window;
+        flare=step(.79-.23*dusk,n)*window*(.19+.74*rand(floor(cell+11.)));
+        col+=vec3(1.,.46+.36*n,.25+.32*step(.94,n))*flare;
+      }
+      if(kind==4.) {col=pigment; flare=1.;}
+      if(kind==5.) {
+        vec2 edge=abs(uv-.5);
+        vec2 bars=abs(fract(uv*vec2(4.,5.))-.5);
+        float wood=max(smoothstep(.365,.49,max(bars.x,bars.y)),smoothstep(.405,.484,abs(uv.y-.5)));
+        float arch=smoothstep(.37,.395,edge.x*.48+max(0.,uv.y-.59));
+        float lattice=step(.55,fract((uv.x+uv.y)*11.))*step(.55,fract((uv.x-uv.y)*11.));
+        col=pigment*mix(.88,.124,max(wood,arch))*(.4+.65*sin(uv.y*3.14));
+        col*=1.-.51*lattice;
+        col+=vec3(.25,.11,.008)*smoothstep(.44,.49,max(edge.x,edge.y));
+        flare=.7;
+      }
+      vec2 delta=clip.xy/clip.w-pointer;
+      float nearby=exp(-8.*dot(delta,delta));
+      col*=1.+flare*(.074*sin(time*1.22+floor(point.x*2.)*3.17)-.27*sunset+nearby*.48);
+      col+=vec3(.17,.082,.018)*nearby*glow;
+      col*=.56+.44*smoothstep(.5,6.,point.y);
+      float haze=1.-exp(-max(dist-18.,0.)*(.023+.019*sunset));
+      vec3 fog=mix(vec3(.19,.175,.336),vec3(.52,.29,.364),smoothstep(35.,115.,dist));
+      vec3 amber=mix(vec3(.58,.24,.25),vec3(1.,.574,.315),smoothstep(22.,82.,dist));
+      col=mix(col,mix(fog,amber,sunset),haze*(1.-.43*flare));
+      // Low, golden reflection along the ridges and brass mouldings.
+      col+=vec3(.45,.175,.057)*glow*pow(side,4.)*(.5+.5*sunset);
+      col+=(age-.5)*.02;
+      gl_FragColor=vec4(col,1.);
     }`,
 }
 
-export const terrain = {
+export const lights = {
   vertexShader: /* glsl */ `
-    varying vec3 p;
-    void main() {
-      p = (modelMatrix * vec4(position, 1.)).xyz;
-      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+    uniform float time,scale,dusk;
+    uniform vec2 pointer;
+    attribute float radius;
+    varying float intensity, lantern, mote;
+    void main(){
+      vec3 p=position;
+      lantern=step(radius,0.);
+      mote=lantern*(1.-step(.3,abs(radius)));
+      intensity=.84+.16*sin(time*2.1+position.x*38.);
+      if(lantern>.5) {
+        float age=fract(position.y+time*(.011+.007*fract(position.z)));
+        p.y=mix(5.,3.,mote)+age*mix(26.,12.,mote);
+        p.x+=1.3*sin(age*4.+position.x)+age*3.;
+        p.z+=1.6*cos(age*5.);
+        intensity*=smoothstep(.0,.23,age)*(1.-smoothstep(.73,1.,age));
+      }
+      vec4 v=modelViewMatrix*vec4(p,1.);
+      gl_Position=projectionMatrix*v;
+      vec2 delta=gl_Position.xy/gl_Position.w-pointer;
+      intensity*=(.72+.28*dusk)+.54*exp(-6.*dot(delta,delta));
+      gl_PointSize=clamp(abs(radius)*scale/max(-v.z,1.),2.,230.);
     }`,
   fragmentShader: /* glsl */ `
-    varying vec3 p;
-    uniform sampler2D moonMap, sunMap, skyMap, snowMap;
-    uniform vec4 bounds;
-    ${common}${finish}
-    void main() {
-      vec2 uv = (vec2(p.x, -p.z) - bounds.xz) / (bounds.yw - bounds.xz);
-      // Break up the flat maps with finer rock and snow texture.
-      vec3 facing = abs(normalize(cross(dFdx(p), dFdy(p))));
-      vec2 q = facing.y > .5 ? p.xz : facing.x > facing.z ? p.zy : p.xy;
-      float near = 1. - smoothstep(4., 16., distance(p, cameraPosition));
-      float coarse = fbm(q * .55), fine = texture2D(grain, q * 2.7).g;
-      float moon = texture2D(moonMap, uv).r, sun = texture2D(sunMap, uv).r, open = texture2D(skyMap, uv).r;
-      // On steep faces the detail runs along ledges.
-      float ledge = texture2D(grain, vec2(q.x * .5, q.y * (facing.y > .5 ? .5 : 1.7))).g;
-      float snow = texture2D(snowMap, uv).r + (ledge - .5) * mix(.16, .5, near) + (fine - .5) * mix(.08, .4, near);
-      // Far away, snow and rock blend instead of breaking into spots.
-      snow = smoothstep(mix(-.25, .2, near), mix(.85, .8, near), snow);
-      vec3 rock = mix(vec3(.030,.030,.036), vec3(.135,.122,.12), coarse * .6 + fine * .4);
-      vec3 ground = mix(rock, vec3(.84,.89,.98), snow);
-      // Fake small bumps by comparing the noise a step towards the light.
-      vec2 toLight = normalize(mix(moonDir.xz, sunDir.xz, smoothstep(.5, .8, dawn)));
-      float relief = 1. + (coarse - fbm((q + toLight * .05) * .55)) * 2.4 * mix(1., .55, snow)
-                        + (fine - texture2D(grain, (q + toLight * .012) * 2.7).g) * 1.7 * near;
-      relief = clamp(relief, .25, 1.9);
-
-      // First light touches the summits, then works its way down.
-      float line = mix(12.5, 5., smoothstep(.5, 1., dawn));
-      float reached = smoothstep(line - .5, line + .9, p.y);
-      vec3 light = moonlight() * moon * moon * 1.25 + sunlight() * sun * sun * reached;
-      light = light * relief + skylight() * open * open * 1.25;
-      vec3 color = haze(ground * light, p, mix(36., 44., dawn));
-
-      // Sink into the clouds with a ragged edge.
-      float edge = CLOUDS + (fbm(p.xz * .16 + time * .0016) - .42) * 1.15;
-      color = mix(haze(cloud(p, cameraPosition), p, 24.), color, smoothstep(edge - .16, edge + .42, p.y));
-      gl_FragColor = vec4(finish(color), 1.);
-      #include <colorspace_fragment>
-    }`,
-}
-
-export const clouds = {
-  vertexShader: /* glsl */ `
-    varying vec3 p;
-    ${common}
-    void main() {
-      p = position;
-      p.xz += floor(cameraPosition.xz);
-      p.y = CLOUDS + (fbm(p.xz * .045 + time * vec2(.0011, .0004)) - .55) * .8;
-      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
-    }`,
-  fragmentShader: /* glsl */ `
-    varying vec3 p;
-    ${common}${finish}
-    void main() {
-      vec3 color = haze(cloud(p, cameraPosition), p, 24.);
-      gl_FragColor = vec4(finish(color), 1.);
-      #include <colorspace_fragment>
-    }`,
-}
-
-/** The name, drawn between the sky and the mountains so the summits overlap it. */
-export const title = {
-  vertexShader: /* glsl */ `
-    uniform vec4 rect;
-    varying vec2 at;
-    void main() {
-      at = uv;
-      gl_Position = vec4(mix(rect.xy, rect.zw, uv), .999, 1.);
-    }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D map;
-    uniform float opacity;
-    varying vec2 at;
-    void main() {
-      gl_FragColor = vec4(vec3(.965,.978,1.), texture2D(map, at).a * opacity);
-    }`,
-}
-
-export const snowfall = {
-  vertexShader: /* glsl */ `
-    uniform float time, scale;
-    varying float fade;
-    void main() {
-      // Wrap a small box of flakes around the camera.
-      vec3 wind = vec3(.11, -.055, .05) * time;
-      vec3 box = vec3(3., 2., 3.);
-      vec3 p = mod(position * box + wind * (1. + position.y) - cameraPosition, box) - box * .5;
-      p.y += sin(time * .7 + position.x * 40.) * .02;
-      vec4 view = mat4(mat3(viewMatrix)) * vec4(p, 1.);
-      gl_Position = projectionMatrix * view;
-      gl_PointSize = clamp(scale * .0032 / max(-view.z, .05), 1., 5.);
-      fade = smoothstep(.12, .4, -view.z) * smoothstep(1.5, .9, length(p));
-    }`,
-  fragmentShader: /* glsl */ `
-    uniform float dawn;
-    varying float fade;
-    void main() {
-      float d = length(gl_PointCoord - .5);
-      gl_FragColor = vec4(mix(vec3(.72,.82,1.), vec3(1.,.86,.72), dawn), smoothstep(.5, .1, d) * fade * .55);
-    }`,
-}
-
-/** Prayer flags, in the traditional order: blue, white, red, green, yellow. */
-export const flags = {
-  vertexShader: /* glsl */ `
-    uniform float time;
-    varying vec2 at;
-    varying float shade;
-    void main() {
-      // glTF measures V from the other end.
-      at = vec2(uv.x, 1. - uv.y);
-      vec3 p = position;
-      float hang = max(at.y, 0.);
-      float phase = uv.x * .9 - time * 3.4;
-      float gust = .6 + .4 * sin(time * .6 + uv.x * .22);
-      float wave = sin(phase - hang * 2.6 + fract(uv.x) * 3.);
-      p.z += (wave * .009 + .010) * hang * gust;
-      p.y += (.012 * hang * hang + .003 * sin(phase * 1.7) * hang) * gust;
-      p.x += .008 * hang * hang * gust;
-      // The rope sways a little too.
-      p.z += sin(time * .8 + position.x * 5.) * .004 * sin(position.x * 3.14159);
-      shade = cos(phase - hang * 2.6 + fract(uv.x) * 3.) * gust;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-    }`,
-  fragmentShader: /* glsl */ `
-    varying vec2 at;
-    varying float shade;
-    ${common}${finish}
-    void main() {
-      float n = mod(floor(at.x), 5.);
-      vec3 cloth = n < 1. ? vec3(.035,.13,.62) : n < 2. ? vec3(.82,.84,.88) : n < 3. ? vec3(.66,.035,.035)
-                 : n < 4. ? vec3(.03,.33,.12) : vec3(.88,.55,.04);
-      vec2 q = vec2(fract(at.x), at.y);
-      // Block-printed lines of text around a figure.
-      vec2 b = abs(q - .5);
-      float lines = step(.45, fract(q.y * 13.)) * step(.38, texture2D(grain, vec2(q.x * .33 + n * .2, floor(q.y * 13.) * .137)).g);
-      float ink = max(b.x, b.y) < .40 ? lines : 0.;
-      if (max(b.x * 1.1, b.y) < .15) ink = step(.47, texture2D(grain, q * .3 + n * .31).g);
-      cloth = mix(cloth, cloth * .28, ink * .75);
-      if (at.y < 0.) cloth = vec3(.30,.27,.24);
-      vec3 light = skylight() * 3.2 + moonlight() * (.62 + shade * .38) * .95 + sunlight() * (.42 + shade * .36) * .55;
-      gl_FragColor = vec4(finish(cloth * light), 1.);
-      #include <colorspace_fragment>
+    varying float intensity, lantern, mote;
+    void main(){
+      vec2 d=gl_PointCoord-.5;
+      float r=length(d);
+      float shine=pow(max(0.,1.-r*2.),3.);
+      vec3 color=vec3(.63,.19,.048)*shine;
+      if(mote>.5){
+        color+=vec3(1.,.64,.27)*exp(-r*r*95.);
+        color*=.68;
+      }else if(lantern>.5){
+        vec2 a=abs(d);
+        float box=1.-smoothstep(.062,.097,length(max(vec2(0.),a*vec2(1.35+d.y*1.6,1.)-.02))+.02);
+        color+=vec3(.93,.36,.038)*box+vec3(1.,.77,.41)*exp(-length(d-vec2(0.,.043))*36.);
+      }
+      gl_FragColor=vec4(color*intensity*mix(1.,.89,lantern),1.);
     }`,
 }

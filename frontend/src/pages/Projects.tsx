@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import Cover from '../components/Cover'
 import { PROJECTS, type Project } from '../projects'
@@ -6,8 +7,10 @@ import { PROJECTS, type Project } from '../projects'
 const filters = ['All', 'Client Work', 'Full Stack', 'Frontend']
 
 function Entry({ project }: { project: Project }) {
+  const { hash } = useLocation()
+  const id = 'project-' + project.id
   return (
-    <details className="entry">
+    <details className="entry" id={id} open={hash === '#' + id}>
       <summary>
         <span className="entry-title">{project.title}</span>
         <span className="entry-tag">{project.tag}</span>
